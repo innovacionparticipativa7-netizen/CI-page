@@ -71,7 +71,7 @@
   .seccion-head h2{ font-family:'Space Grotesk', sans-serif; font-weight:300; font-size:clamp(22px,3vw,28px); margin:0; }
   .acciones{ display:flex; gap:8px; flex-wrap:wrap; }
 
-  .gauges{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; }
+  .gauges{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; align-items:start; }
   .gauges.uno{ grid-template-columns:minmax(260px, 420px); justify-content:center; }
 
   .card{
@@ -83,6 +83,27 @@
   .card .desc{ color:var(--dim); font-size:12px; margin:0 0 6px; min-height:1.3em; }
   .gauge{ position:relative; height:170px; }
   .card .pie{ color:var(--dim); font-size:12px; margin:4px 0 0; }
+
+  /* Lista de foros debajo de cada gauge QRQC */
+  .foros{
+    list-style:none; margin:12px 0 0; padding:10px 0 0; border-top:1px solid var(--line);
+    text-align:left; max-height:210px; overflow-y:auto;
+  }
+  .foros li{ display:flex; align-items:center; gap:8px; font-size:12px; padding:3px 0; min-width:0; }
+  .foros li span.nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .foros li span.niv{ font-family:'Space Grotesk', sans-serif; font-size:10px; letter-spacing:1px; color:var(--dim); flex-shrink:0; }
+  .foros li.vacio{ color:var(--dim); justify-content:center; }
+  .foros li i{ width:7px; height:7px; border-radius:50%; flex-shrink:0; }
+
+  .sin-evaluar{ margin-top:20px; text-align:left; }
+  .sin-evaluar h3{ text-align:left; }
+  .sin-evaluar .foros{ max-height:none; display:grid; grid-template-columns:repeat(auto-fill, minmax(220px,1fr)); gap:0 16px; }
+
+  .selector{
+    font:400 12.5px 'Space Grotesk', sans-serif; color:var(--text); background:var(--void);
+    border:1px solid var(--line); border-radius:999px; padding:8px 12px;
+  }
+  .selector:focus{ outline:none; border-color:var(--sky); }
 
   .estado{ color:var(--dim); font-size:11.5px; margin:14px 0 0; min-height:1.4em; }
   .estado.error{ color:#F2A65A; }
@@ -111,7 +132,7 @@
       <article class="card"><h3>KPI</h3><p class="desc">Promedio overall</p><div class="gauge"><canvas id="gPsrKpi"></canvas></div></article>
       <article class="card"><h3>Gantt</h3><p class="desc">Promedio overall</p><div class="gauge"><canvas id="gPsrGantt"></canvas></div></article>
       <article class="card"><h3>PDCA</h3><p class="desc">Promedio overall</p><div class="gauge"><canvas id="gPsrPdca"></canvas></div></article>
-      <article class="card destacada"><h3>Promedio general</h3><p class="desc">KPI + Gantt + PDCA</p><div class="gauge"><canvas id="gPsrGeneral"></canvas></div></article>
+      <article class="card destacada"><h3>Promedio general</h3><p class="desc">Overall de los proyectos</p><div class="gauge"><canvas id="gPsrGeneral"></canvas></div></article>
     </div>
     <p class="estado" id="estadoPSR">Cargando…</p>
   </section>
@@ -121,19 +142,28 @@
     <div class="seccion-head">
       <div>
         <p class="seccion-tag">03 · QRQC</p>
-        <h2 id="t-qrqc">Foros evaluados por nivel de madurez</h2>
+        <h2 id="t-qrqc">Nivel actual de cada foro</h2>
       </div>
-      <div class="acciones" role="group" aria-label="Periodo">
-        <button class="btn activo" type="button" data-periodo="acumulado">Acumulado</button>
-        <button class="btn" type="button" data-periodo="semana">Semana actual</button>
+      <div class="acciones">
+        <select class="selector" id="qrqcNivelForo" aria-label="Nivel de foro">
+          <option value="">Todos los foros</option>
+          <option value="N1">Foros N1</option>
+          <option value="N2">Foros N2</option>
+          <option value="N3">Foros N3</option>
+        </select>
       </div>
     </div>
     <div class="gauges">
-      <article class="card"><h3>Básico</h3><p class="desc" id="dBasico"></p><div class="gauge"><canvas id="gBasico"></canvas></div></article>
-      <article class="card"><h3>Bronce</h3><p class="desc" id="dBronce"></p><div class="gauge"><canvas id="gBronce"></canvas></div></article>
-      <article class="card"><h3>Plata</h3><p class="desc" id="dPlata"></p><div class="gauge"><canvas id="gPlata"></canvas></div></article>
-      <article class="card"><h3>Oro</h3><p class="desc" id="dOro"></p><div class="gauge"><canvas id="gOro"></canvas></div></article>
+      <article class="card"><h3>Básico</h3><p class="desc">Foros en este nivel</p><div class="gauge"><canvas id="gBasico"></canvas></div><ul class="foros" id="lBasico"></ul></article>
+      <article class="card"><h3>Bronce</h3><p class="desc">Foros en este nivel</p><div class="gauge"><canvas id="gBronce"></canvas></div><ul class="foros" id="lBronce"></ul></article>
+      <article class="card"><h3>Plata</h3><p class="desc">Foros en este nivel</p><div class="gauge"><canvas id="gPlata"></canvas></div><ul class="foros" id="lPlata"></ul></article>
+      <article class="card"><h3>Oro</h3><p class="desc">Foros en este nivel</p><div class="gauge"><canvas id="gOro"></canvas></div><ul class="foros" id="lOro"></ul></article>
     </div>
+    <article class="card sin-evaluar">
+      <h3 id="tSinEvaluar">Sin evaluar</h3>
+      <p class="desc">Foros de la lista que todavía no tienen ninguna evaluación.</p>
+      <ul class="foros" id="lSinEvaluar"></ul>
+    </article>
     <p class="estado" id="estadoQRQC">Cargando…</p>
   </section>
 
@@ -160,23 +190,25 @@
 
 <script>
 /* =====================================================================
-   CENTRAL CI · NIVEL 1
-   Solo LEE (no escribe nada):
-     - qrqc-maturity → tableroCI/resumen   (1 lectura; lo mantiene al día la página de nivel 2)
-     - catalogo-ee5b7 → ingresos de la semana actual (para personas únicas de la semana)
-     - PSR: usa resumen.proyectos.promedios si existe; si no, intenta leer la base del Panel.
+   CENTRAL CI · NIVEL 1  (solo lectura, no escribe nada)
+     - PSR:  colección de proyectos del Panel (requiere regla de lectura pública)
+     - QRQC: lista de foros (Registro de Asistencia) + evaluaciones QRQC
+     - IP:   ingresos de la semana actual del Catálogo IP
    ===================================================================== */
 (() => {
   /* ================= CONFIGURACIÓN ================= */
-  const QRQC_INICIO = '2026-W32';
-  const META_USUARIOS_SEMANA = 40;   // meta de personas únicas por semana en el Catálogo IP (ajústala)
-
-  // PSR: escala de las calificaciones (100 = porcentaje; cambia a 5, 10, etc. si así se califica).
-  const ESCALA_PSR = 100;
-  // Respaldo: si el resumen no trae promedios, se leen de la base del Panel de Proyectos.
-  // AJUSTA estos nombres a los campos reales de tu colección (se aceptan rutas como 'evaluacion.kpi').
+  // ---- PSR ----
+  // Tijuana V1: 'proyectos'  ·  Tijuana V2: 'proyectos_v2'  (mismos campos)
+  // Chihuahua:  'proyectos_ch' con { kpi:'scoreKPI', gantt:'scoreGANTT', pdca:'scorePDCA', general:'scoreGEN' }
   const PSR_COLECCION = 'proyectos';
-  const PSR_CAMPOS = { kpi: 'kpi', gantt: 'gantt', pdca: 'pdca' };
+  const PSR_CAMPOS = { kpi: 'scoreKPI', gantt: 'scoreSchedule', pdca: 'scorePresentation', general: 'overallScore' };
+  const ESCALA_PSR = 100;   // 100 si las calificaciones están en %, 5 si son de 0 a 5, etc.
+
+  // ---- QRQC ----
+  const QRQC_INICIO = '2026-W32';   // solo cuentan evaluaciones desde esta semana
+
+  // ---- IP ----
+  const META_USUARIOS_SEMANA = 40;  // meta de personas únicas por semana (ajústala)
 
   /* ================= FIREBASE ================= */
   const dbQ = firebase.initializeApp({
@@ -194,8 +226,11 @@
     authDomain: "panel-proyectos-f119f.firebaseapp.com",
     projectId: "panel-proyectos-f119f"
   }, 'psr').firestore();
+  const dbAsis = firebase.initializeApp({
+    apiKey: "AIzaSyB4VtXbaJrPb2Rg9DxRguVvhQXtiCONPc0",
+    projectId: "registro-de-evidencia-ip"
+  }, 'asistencia').firestore();
   const FS = firebase.firestore;
-  const RESUMEN = dbQ.collection('tableroCI').doc('resumen');
 
   /* ================= SEMANAS ISO ================= */
   const clave = (a, s) => a + '-W' + String(s).padStart(2, '0');
@@ -216,7 +251,9 @@
   const fmt = v => v == null ? '—' : Number(v).toLocaleString('es-MX');
   const fechaTexto = ms => ms ? new Date(ms).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—';
   const normalizarCodigo = v => String(v || '').trim().replace(/\D/g, '').replace(/^0+/, '');
-  const leerCampo = (obj, ruta) => ruta.split('.').reduce((o, k) => o == null ? undefined : o[k], obj);
+  // Para empatar nombres de foros escritos distinto (mayúsculas, acentos, espacios).
+  const normalizarNombre = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   function ponerEstado(id, texto, esError) {
     const el = document.getElementById(id);
     el.textContent = texto;
@@ -225,7 +262,7 @@
   function mensajeError(error, fuente) {
     const t = String(error?.code) + ' ' + error?.message;
     if (/resource-exhausted|quota/i.test(t)) return 'La cuota de Firebase de ' + fuente + ' está agotada.';
-    if (/permission/i.test(t)) return 'Firebase negó el permiso de lectura (' + fuente + ').';
+    if (/permission/i.test(t)) return 'Firebase negó el permiso de lectura (' + fuente + '). Revisa las reglas de esa base.';
     return 'No se pudo leer ' + fuente + ': ' + (error?.message || error);
   }
   const colorSemaforo = pct => pct >= 90 ? '#4FB286' : pct >= 70 ? '#E0B43C' : '#D0574B';
@@ -234,7 +271,6 @@
   Chart.defaults.font.family = "'Space Grotesk', sans-serif";
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) Chart.defaults.animation = false;
 
-  // Texto en el centro del gauge: valor grande y subtítulo.
   const textoCentro = {
     id: 'textoCentro',
     afterDraw(chart) {
@@ -245,7 +281,6 @@
       ctx.textAlign = 'center';
       ctx.fillStyle = '#EAF0F5';
       ctx.font = "500 30px 'Space Grotesk', sans-serif";
-      ctx.textBaseline = 'alphabetic';
       ctx.fillText(chart.$texto ?? '—', x, y - 8);
       ctx.fillStyle = 'rgba(234,240,245,0.5)';
       ctx.font = "400 11.5px 'Space Grotesk', sans-serif";
@@ -253,7 +288,6 @@
       ctx.restore();
     }
   };
-
   function crearGauge(id) {
     return new Chart(document.getElementById(id), {
       type: 'doughnut',
@@ -262,7 +296,7 @@
       options: {
         responsive: true, maintainAspectRatio: false,
         rotation: -90, circumference: 180, cutout: '76%',
-        layout: { padding: { top: 6, bottom: 0 } },
+        layout: { padding: { top: 6 } },
         plugins: { legend: { display: false }, tooltip: { enabled: false } }
       }
     });
@@ -278,89 +312,162 @@
   /* ================= PSR ================= */
   const gPSR = { kpi: crearGauge('gPsrKpi'), gantt: crearGauge('gPsrGantt'), pdca: crearGauge('gPsrPdca'), general: crearGauge('gPsrGeneral') };
 
-  async function promediosDesdePanel() {
-    const snap = await dbPSR.collection(PSR_COLECCION).get();
-    const suma = { kpi: 0, gantt: 0, pdca: 0 }, n = { kpi: 0, gantt: 0, pdca: 0 };
-    snap.forEach(doc => {
-      const d = doc.data();
-      if (d.eliminado === true) return;
-      for (const [k, campo] of Object.entries(PSR_CAMPOS)) {
-        const v = Number(leerCampo(d, campo));
-        if (Number.isFinite(v)) { suma[k] += v; n[k]++; }
-      }
-    });
-    const out = {};
-    for (const k of Object.keys(suma)) out[k] = n[k] ? suma[k] / n[k] : null;
-    out.proyectos = snap.size;
-    return out;
+  function pintarGaugePSR(chart, v) {
+    const pct = v == null ? 0 : v / ESCALA_PSR * 100;
+    const texto = v == null ? '—' : (ESCALA_PSR === 100 ? Math.round(v) + '%' : v.toFixed(1));
+    const sub = v == null ? 'sin datos' : (ESCALA_PSR === 100 ? 'de 100%' : 'de ' + ESCALA_PSR);
+    ponerGauge(chart, v ?? 0, ESCALA_PSR, texto, sub, colorSemaforo(pct));
   }
 
-  function pintarPSR(p, origen) {
-    const vals = ['kpi', 'gantt', 'pdca'].map(k => p?.[k]).filter(v => v != null);
-    const general = p?.general ?? (vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null);
-    const todos = { kpi: p?.kpi, gantt: p?.gantt, pdca: p?.pdca, general };
-    for (const [k, chart] of Object.entries(gPSR)) {
-      const v = todos[k];
-      const pct = v == null ? 0 : v / ESCALA_PSR * 100;
-      const texto = v == null ? '—' : (ESCALA_PSR === 100 ? Math.round(v) + '%' : v.toFixed(1));
-      const sub = v == null ? 'sin datos' : (ESCALA_PSR === 100 ? 'de 100%' : 'de ' + ESCALA_PSR);
-      ponerGauge(chart, v ?? 0, ESCALA_PSR, texto, sub, colorSemaforo(pct));
-    }
-    ponerEstado('estadoPSR', origen);
-  }
-
-  async function cargarPSR(resumen) {
-    const p = resumen.proyectos?.promedios;
-    if (p) {
-      pintarPSR(p, 'Promedios publicados por el Panel de Proyectos. Actualizado el '
-        + fechaTexto(p.actualizado || resumen.actualizado?.proyectos) + '.');
-      return;
-    }
+  async function cargarPSR() {
     try {
-      const d = await promediosDesdePanel();
-      pintarPSR(d, 'Promedio de ' + d.proyectos + ' proyectos leídos directamente del Panel de Proyectos.');
+      const snap = await dbPSR.collection(PSR_COLECCION).get();
+      const suma = {}, n = {};
+      for (const k of Object.keys(PSR_CAMPOS)) { suma[k] = 0; n[k] = 0; }
+      let evaluados = 0;
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d.eliminado === true) return;
+        let alguno = false;
+        for (const [k, campo] of Object.entries(PSR_CAMPOS)) {
+          const crudo = d[campo];
+          if (crudo === null || crudo === undefined || crudo === '') continue;
+          const v = Number(crudo);
+          if (Number.isFinite(v)) { suma[k] += v; n[k]++; alguno = true; }
+        }
+        if (alguno) evaluados++;
+      });
+      const prom = {};
+      for (const k of Object.keys(suma)) prom[k] = n[k] ? suma[k] / n[k] : null;
+      // Si no hay overall guardado, se calcula con el promedio de los tres.
+      if (prom.general == null) {
+        const tres = [prom.kpi, prom.gantt, prom.pdca].filter(v => v != null);
+        prom.general = tres.length ? tres.reduce((a, b) => a + b, 0) / tres.length : null;
+      }
+      for (const [k, chart] of Object.entries(gPSR)) pintarGaugePSR(chart, prom[k]);
+      ponerEstado('estadoPSR', 'Promedio de ' + evaluados + ' proyectos evaluados (de ' + snap.size
+        + ' en total). Consultado el ' + fechaTexto(Date.now()) + '.');
     } catch (error) {
       console.error('PSR', error);
-      pintarPSR(null, '');
-      ponerEstado('estadoPSR', mensajeError(error, 'Panel de Proyectos')
-        + ' Para verlo aquí, el Panel debe publicar los promedios en el resumen (campo proyectos.promedios).', true);
+      for (const chart of Object.values(gPSR)) pintarGaugePSR(chart, null);
+      ponerEstado('estadoPSR', mensajeError(error, 'Panel de Proyectos'), true);
     }
   }
 
-  /* ================= QRQC ================= */
+  /* ================= QRQC: nivel actual de cada foro ================= */
+  const ORDEN_NIVELES = ['BASICO', 'BRONCE', 'PLATA', 'ORO'];
   const NIVELES = [
-    { k: 'BASICO', g: crearGauge('gBasico'), d: 'dBasico', color: '#D0574B' },
-    { k: 'BRONCE', g: crearGauge('gBronce'), d: 'dBronce', color: '#C98A4B' },
-    { k: 'PLATA',  g: crearGauge('gPlata'),  d: 'dPlata',  color: '#A9B6C3' },
-    { k: 'ORO',    g: crearGauge('gOro'),    d: 'dOro',    color: '#E0B43C' }
+    { k: 'BASICO', g: crearGauge('gBasico'), l: 'lBasico', color: '#D0574B' },
+    { k: 'BRONCE', g: crearGauge('gBronce'), l: 'lBronce', color: '#C98A4B' },
+    { k: 'PLATA',  g: crearGauge('gPlata'),  l: 'lPlata',  color: '#A9B6C3' },
+    { k: 'ORO',    g: crearGauge('gOro'),    l: 'lOro',    color: '#E0B43C' }
   ];
-  let periodoQRQC = 'acumulado', resumenQRQC = null, actualizadoQRQC = 0;
+  const COLOR_NIVEL_FORO = { N1: '#5FA8D3', N2: '#2C74B3', N3: '#E0B43C' };
+
+  function fechaEval(e) {
+    if (e.createdAt && typeof e.createdAt.toDate === 'function') return e.createdAt.toDate();
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.fecha || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  // Mismo criterio que la página de Evaluación QRQC (si no completa Básico, se cuenta como Básico).
+  function nivelAlcanzado(e) {
+    const lt = e.levTotals || {}, secs = e.sections || [];
+    let alcanzado = null;
+    for (const lev of ORDEN_NIVELES) {
+      const total = secs.filter(s => s.niveles && s.niveles.some(n => n.nivel === lev)).length;
+      if (total > 0 && (lt[lev] || 0) === total) alcanzado = lev;
+    }
+    return alcanzado || 'BASICO';
+  }
+
+  let forosQRQC = [];   // [{ nombre, nivelForo, nivel (madurez) | null, fecha }]
+  let extrasQRQC = 0;   // foros evaluados que no están en la lista oficial
+
+  async function cargarQRQC() {
+    try {
+      const [listaSnap, evalSnap] = await Promise.all([
+        dbAsis.collection('forosQRQC').get(),
+        dbQ.collection('evaluations').where('createdAt', '>=', FS.Timestamp.fromDate(lunesDe(QRQC_INICIO))).get()
+      ]);
+
+      // Última evaluación de cada foro.
+      const ultima = {};
+      evalSnap.forEach(doc => {
+        const e = doc.data();
+        if (e.categoria === 'lideres') return;
+        const f = fechaEval(e);
+        if (!f || !e.foro) return;
+        const k = normalizarNombre(e.foro);
+        if (!ultima[k] || f > ultima[k].fecha) {
+          ultima[k] = { nombre: e.foro, fecha: f, nivel: nivelAlcanzado(e),
+            nivelForo: ['N1', 'N2', 'N3'].includes(e.nivelForo) ? e.nivelForo : '' };
+        }
+      });
+
+      // Lista oficial de foros (los 33) desde el Registro de Asistencia.
+      const usados = new Set();
+      forosQRQC = [];
+      listaSnap.forEach(d => {
+        const x = d.data();
+        if (x.eliminado === true || x.activo === false) return;
+        const k = normalizarNombre(x.nombre);
+        const ev = ultima[k];
+        if (ev) usados.add(k);
+        forosQRQC.push({ nombre: x.nombre || '—', nivelForo: x.nivel || ev?.nivelForo || '',
+          nivel: ev?.nivel || null, fecha: ev?.fecha || null });
+      });
+      // Si no se pudo leer la lista, se usan solo los foros evaluados.
+      if (!forosQRQC.length) {
+        forosQRQC = Object.values(ultima).map(e => ({ ...e }));
+      }
+      extrasQRQC = Object.keys(ultima).filter(k => !usados.has(k)).length;
+      if (!listaSnap.size) extrasQRQC = 0;
+      pintarQRQC();
+    } catch (error) {
+      console.error('QRQC', error);
+      ponerEstado('estadoQRQC', mensajeError(error, 'QRQC'), true);
+    }
+  }
+
+  function itemForo(f, color) {
+    const li = document.createElement('li');
+    const punto = document.createElement('i'); punto.style.background = color;
+    const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = f.nombre;
+    nom.title = f.nombre + (f.fecha ? ' · última evaluación ' + f.fecha.toLocaleDateString('es-MX') : '');
+    const niv = document.createElement('span'); niv.className = 'niv'; niv.textContent = f.nivelForo;
+    li.append(punto, nom, niv);
+    return li;
+  }
+  function llenarLista(ul, foros) {
+    const orden = { N1: 1, N2: 2, N3: 3 };
+    const lista = [...foros].sort((a, b) => (orden[a.nivelForo] || 9) - (orden[b.nivelForo] || 9)
+      || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    if (!lista.length) {
+      const li = document.createElement('li'); li.className = 'vacio'; li.textContent = 'Ninguno';
+      ul.replaceChildren(li); return;
+    }
+    ul.replaceChildren(...lista.map(f => itemForo(f, COLOR_NIVEL_FORO[f.nivelForo] || '#9AA7B4')));
+  }
+
+  const selNivelForo = document.getElementById('qrqcNivelForo');
+  selNivelForo.addEventListener('change', () => pintarQRQC());
 
   function pintarQRQC() {
-    const porSemana = resumenQRQC?.conteos?.TOTAL || {};
-    const hoy = semanaHoy();
-    const semanas = Object.keys(porSemana).filter(s => s >= QRQC_INICIO && s <= hoy && (periodoQRQC === 'acumulado' || s === hoy));
-    const cuenta = { BASICO: 0, BRONCE: 0, PLATA: 0, ORO: 0 };
-    for (const s of semanas) for (const n of Object.keys(cuenta)) cuenta[n] += porSemana[s]?.[n] || 0;
-    // Las evaluaciones "sin nivel" se cuentan como Básico (igual que la página de nivel 2).
-    for (const s of semanas) cuenta.BASICO += porSemana[s]?.SIN || 0;
-    const total = Object.values(cuenta).reduce((a, b) => a + b, 0);
-    const periodoTxt = periodoQRQC === 'acumulado' ? 'desde ' + etiqueta(QRQC_INICIO) : 'en ' + etiqueta(hoy);
-
+    const filtro = selNivelForo.value;
+    const foros = forosQRQC.filter(f => !filtro || f.nivelForo === filtro);
+    const total = foros.length;
     for (const n of NIVELES) {
-      const pct = total ? Math.round(cuenta[n.k] / total * 100) : 0;
-      ponerGauge(n.g, cuenta[n.k], total, fmt(cuenta[n.k]), pct + '% del total', n.color);
-      document.getElementById(n.d).textContent = 'Foros evaluados ' + periodoTxt;
+      const enNivel = foros.filter(f => f.nivel === n.k);
+      ponerGauge(n.g, enNivel.length, total, fmt(enNivel.length), 'de ' + total + ' foros', n.color);
+      llenarLista(document.getElementById(n.l), enNivel);
     }
-    if (resumenQRQC) ponerEstado('estadoQRQC', fmt(total) + ' evaluaciones ' + periodoTxt
-      + ' (sin Líderes y Supervisores). Actualizado el ' + fechaTexto(actualizadoQRQC) + '.');
+    const sin = foros.filter(f => !f.nivel);
+    document.getElementById('tSinEvaluar').textContent = 'Sin evaluar · ' + sin.length + ' de ' + total;
+    llenarLista(document.getElementById('lSinEvaluar'), sin);
+    ponerEstado('estadoQRQC', total + ' foros' + (filtro ? ' ' + filtro : '') + '. Cada foro cuenta una sola vez, con el nivel de su evaluación más reciente desde '
+      + etiqueta(QRQC_INICIO) + ' (sin Líderes y Supervisores).'
+      + (extrasQRQC ? ' Hay ' + extrasQRQC + ' foro(s) evaluado(s) cuyo nombre no coincide con la lista oficial.' : ''));
   }
-
-  document.querySelectorAll('[data-periodo]').forEach(b => b.addEventListener('click', () => {
-    periodoQRQC = b.dataset.periodo;
-    document.querySelectorAll('[data-periodo]').forEach(x => x.classList.toggle('activo', x === b));
-    pintarQRQC();
-  }));
 
   /* ================= IP ================= */
   const gIP = crearGauge('gIP');
@@ -385,23 +492,9 @@
   }
 
   /* ================= INICIO ================= */
-  async function iniciar() {
-    cargarIP();
-    let resumen = {};
-    try {
-      const s = await RESUMEN.get();
-      resumen = s.exists ? s.data() : {};
-    } catch (error) {
-      console.error(error);
-      ponerEstado('estadoQRQC', mensajeError(error, 'QRQC'), true);
-    }
-    resumenQRQC = resumen.qrqc || null;
-    actualizadoQRQC = resumen.actualizado?.qrqc || 0;
-    pintarQRQC();
-    if (!resumenQRQC) ponerEstado('estadoQRQC', 'Aún no hay datos de QRQC: abre una vez la página de nivel 2 para generarlos.', true);
-    cargarPSR(resumen);
-  }
-  iniciar();
+  cargarPSR();
+  cargarQRQC();
+  cargarIP();
 })();
 </script>
 </body>
