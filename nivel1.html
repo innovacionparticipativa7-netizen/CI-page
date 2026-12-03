@@ -73,6 +73,7 @@
 
   .gauges{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; align-items:start; }
   .gauges.uno{ grid-template-columns:minmax(260px, 420px); justify-content:center; }
+  .gauges.dos{ grid-template-columns:repeat(auto-fit, minmax(260px, 420px)); justify-content:center; }
 
   .card{
     background:var(--panel); border:1px solid var(--line); border-radius:14px;
@@ -167,15 +168,22 @@
         <h2 id="t-ip">Visitas al Catálogo IP</h2>
       </div>
     </div>
-    <div class="gauges uno">
+    <div class="gauges dos">
       <article class="card destacada">
         <h3 id="tituloIP">Personas que visitaron el catálogo</h3>
         <p class="desc">Usuarios únicos en la semana contra la meta</p>
         <div class="gauge"><canvas id="gIP"></canvas></div>
         <p class="pie" id="pieIP"></p>
       </article>
+      <article class="card destacada">
+        <h3 id="tituloAsis">Promedio de asistencia a foros</h3>
+        <p class="desc">Asistentes promedio por foro en la semana</p>
+        <div class="gauge"><canvas id="gAsis"></canvas></div>
+        <p class="pie" id="pieAsis"></p>
+      </article>
     </div>
     <p class="estado" id="estadoIP">Cargando…</p>
+    <p class="estado" id="estadoAsis"></p>
   </section>
 
 </main>
@@ -200,23 +208,31 @@
 
   // ---- IP ----
   const META_USUARIOS_SEMANA = 40;  // meta de personas únicas por semana (ajústala)
+  const META_ASISTENCIA_FORO = 8;   // meta de asistentes promedio por foro en la semana (ajústala)
 
   /* ================= FIREBASE ================= */
-  const dbQ = firebase.initializeApp({
+  // Long polling: evita el canal de streaming que bloquean algunos proxys corporativos
+  // y extensiones (error ERR_BLOCKED_BY_CLIENT / "Could not reach Cloud Firestore backend").
+  function conectar(config, nombre) {
+    const db = firebase.initializeApp(config, nombre).firestore();
+    db.settings({ experimentalForceLongPolling: true, merge: true });
+    return db;
+  }
+  const dbQ = conectar({
     apiKey: "AIzaSyAxgVTBhEcgv38cFX4vLJfDKiMaZXYNKIA",
     authDomain: "qrqc-maturity.firebaseapp.com",
     projectId: "qrqc-maturity"
-  }, 'qrqc').firestore();
-  const dbIP = firebase.initializeApp({
+  }, 'qrqc');
+  const dbIP = conectar({
     apiKey: "AIzaSyCfS-TI8g2KEUWQmCafvf-Ig4KtZa2o_W8",
     authDomain: "catalogo-ee5b7.firebaseapp.com",
     projectId: "catalogo-ee5b7"
-  }, 'ip').firestore();
-  const dbPSR = firebase.initializeApp({
+  }, 'ip');
+  const dbPSR = conectar({
     apiKey: "AIzaSyAoVH8wQ2ofolAaJYdFnu1COcwI-xvaNnM",
     authDomain: "panel-proyectos-f119f.firebaseapp.com",
     projectId: "panel-proyectos-f119f"
-  }, 'psr').firestore();
+  }, 'psr');
   const FS = firebase.firestore;
 
   /* ================= SEMANAS ISO ================= */
@@ -373,20 +389,35 @@
 
   // Lee TODAS las evaluaciones de foros (sin filtro de fecha), así cada foro conserva
   // su última evaluación aunque no se haya evaluado esta semana.
-  // Se guarda 30 min en el navegador para no leer todo en cada recarga.
-  const CACHE_QRQC = 'nivel1-qrqc-v3', CACHE_MS = 30 * 60 * 1000;
-  async function leerEvaluaciones() {
+  // Se guarda 1 h en el navegador (localStorage) para no gastar cuota de Firebase en cada visita.
+  // Si Firebase falla (cuota agotada, permisos), se muestra la última copia guardada.
+  const CACHE_QRQC = 'nivel1-qrqc-v4', CACHE_MS = 60 * 60 * 1000;
+  let avisoQRQC = '';
+  function leerCache() {
     try {
-      const c = JSON.parse(sessionStorage.getItem(CACHE_QRQC) || 'null');
-      if (c && c.lista?.length && Date.now() - c.t < CACHE_MS) return c.lista.map(x => ({ ...x, fecha: new Date(x.fecha) }));
-    } catch (_) {}
+      const c = JSON.parse(localStorage.getItem(CACHE_QRQC) || 'null');
+      return c && c.lista?.length ? { t: c.t, lista: c.lista.map(x => ({ ...x, fecha: new Date(x.fecha) })) } : null;
+    } catch (_) { return null; }
+  }
+  async function leerEvaluaciones() {
+    const cache = leerCache();
+    if (cache && Date.now() - cache.t < CACHE_MS) return cache.lista;
     let snap;
     try {
-      snap = await dbQ.collection('evaluations').get();
+      try {
+        snap = await dbQ.collection('evaluations').get();
+      } catch (error) {
+        if (/resource-exhausted|quota/i.test(String(error.code) + error.message)) throw error;
+        // Respaldo: la misma consulta que usa la página de nivel 2.
+        snap = await dbQ.collection('evaluations')
+          .where('createdAt', '>=', FS.Timestamp.fromDate(new Date(2020, 0, 1))).get();
+      }
     } catch (error) {
-      // Respaldo: la misma consulta que usa la página de nivel 2.
-      snap = await dbQ.collection('evaluations')
-        .where('createdAt', '>=', FS.Timestamp.fromDate(new Date(2020, 0, 1))).get();
+      if (cache) {
+        avisoQRQC = mensajeError(error, 'QRQC') + ' Se muestra la copia guardada el ' + fechaTexto(cache.t) + '.';
+        return cache.lista;
+      }
+      throw error;
     }
     const lista = [];
     snap.forEach(doc => {
@@ -398,8 +429,11 @@
       lista.push({ foro: String(nombre), fecha: f, nivel: nivelAlcanzado(e),
         nivelForo: ['N1', 'N2', 'N3'].includes(e.nivelForo) ? e.nivelForo : '' });
     });
-    if (lista.length) {
-      try { sessionStorage.setItem(CACHE_QRQC, JSON.stringify({ t: Date.now(),
+    if (!lista.length) {
+      avisoQRQC = 'Firebase respondió, pero llegaron ' + snap.size + ' evaluaciones y ninguna es de foros con nombre y fecha.';
+      if (cache) return cache.lista;
+    } else {
+      try { localStorage.setItem(CACHE_QRQC, JSON.stringify({ t: Date.now(),
         lista: lista.map(x => ({ ...x, fecha: +x.fecha })) })); } catch (_) {}
     }
     return lista;
@@ -417,6 +451,7 @@
       }
       forosQRQC = Object.values(ultima).map(e => ({ nombre: e.foro, nivelForo: e.nivelForo, nivel: e.nivel, fecha: e.fecha }));
       pintarQRQC();
+      if (avisoQRQC) ponerEstado('estadoQRQC', avisoQRQC, true);
     } catch (error) {
       console.error('QRQC', error);
       ponerEstado('estadoQRQC', mensajeError(error, 'QRQC'), true);
@@ -482,10 +517,43 @@
     }
   }
 
+  /* ================= ASISTENCIA A FOROS (promedio) ================= */
+  // Usa el resumen que arma la página de nivel 2 (tableroCI/resumen → asistencias):
+  // promedio = asistencias QRQC de la semana ÷ foros vigentes (los que no tuvieron registros cuentan como 0).
+  const gAsis = crearGauge('gAsis');
+  async function cargarAsistencia() {
+    const hoy = semanaHoy();
+    document.getElementById('tituloAsis').textContent = 'Promedio de asistencia a foros · ' + etiqueta(hoy);
+    try {
+      const snap = await dbQ.collection('tableroCI').doc('resumen').get();
+      const r = snap.exists ? snap.data() : {};
+      const a = r.asistencias;
+      if (!a) throw new Error('aún no hay datos de asistencia; abre una vez la página de nivel 2');
+      const porForo = a.semanas?.[hoy]?.foros || {};
+      const vigentes = Object.entries(a.foros || {}).filter(([, f]) => !f.eliminado).map(([id]) => id);
+      // Foros eliminados de la lista que sí tuvieron asistencias esta semana también cuentan.
+      const ids = new Set([...vigentes, ...Object.keys(porForo)]);
+      const total = [...ids].reduce((n, id) => n + (porForo[id] || 0), 0);
+      const promedio = ids.size ? total / ids.size : 0;
+      const pct = META_ASISTENCIA_FORO ? promedio / META_ASISTENCIA_FORO * 100 : 0;
+      ponerGauge(gAsis, promedio, Math.max(META_ASISTENCIA_FORO, promedio),
+        promedio.toFixed(1), 'meta ' + fmt(META_ASISTENCIA_FORO), colorSemaforo(pct));
+      document.getElementById('pieAsis').textContent = fmt(total) + ' asistencias en ' + ids.size + ' foros · ' + Math.round(pct) + '% de la meta';
+      ponerEstado('estadoAsis', 'Asistencia: datos del Registro de Asistencia, actualizados el '
+        + fechaTexto(r.actualizado?.asistencias) + ' (se refrescan al abrir la página de nivel 2).');
+    } catch (error) {
+      console.error('Asistencia', error);
+      ponerGauge(gAsis, 0, 1, '—', 'sin datos', '#5FA8D3');
+      ponerEstado('estadoAsis', /permission|quota|resource/i.test(String(error.code) + error.message)
+        ? mensajeError(error, 'QRQC') : 'Asistencia: ' + error.message + '.', true);
+    }
+  }
+
   /* ================= INICIO ================= */
   cargarPSR();
   cargarQRQC();
   cargarIP();
+  cargarAsistencia();
 })();
 </script>
 </body>
