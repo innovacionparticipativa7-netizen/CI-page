@@ -107,6 +107,10 @@
 
   .estado{ color:var(--dim); font-size:11.5px; margin:14px 0 0; min-height:1.4em; }
   .estado.error{ color:#F2A65A; }
+  .diag{ margin-top:12px; color:var(--dim); font-size:12px; }
+  .diag summary{ cursor:pointer; font-family:'Space Grotesk', sans-serif; letter-spacing:.5px; }
+  .diag pre{ white-space:pre-wrap; word-break:break-word; background:var(--panel); border:1px solid var(--line);
+    border-radius:10px; padding:12px; font:400 12px/1.6 'Space Grotesk', monospace; color:var(--text); }
 </style>
 </head>
 <body>
@@ -170,6 +174,10 @@
       <ul class="foros" id="lNoEmpatados"></ul>
     </article>
     <p class="estado" id="estadoQRQC">Cargando…</p>
+    <details class="diag">
+      <summary>Diagnóstico de datos QRQC</summary>
+      <pre id="diagQRQC">Cargando…</pre>
+    </details>
   </section>
 
   <!-- ===================== IP ===================== -->
@@ -388,48 +396,68 @@
 
   let noEmpatados = [];   // foros evaluados cuyo nombre no se encontró en la lista oficial
   let totalEvaluaciones = 0;
+  let usandoEvaluados = false;   // true si no hubo coincidencias y se muestran los foros evaluados
+  const diag = {};               // datos para el cuadro de diagnóstico
 
   // Lee TODAS las evaluaciones (sin filtro de fecha), así cada foro conserva
   // su última evaluación aunque no se haya evaluado esta semana.
   // Se guarda 30 min en el navegador para no leer todo en cada recarga.
-  const CACHE_QRQC = 'nivel1-qrqc-v1', CACHE_MS = 30 * 60 * 1000;
+  const CACHE_QRQC = 'nivel1-qrqc-v2', CACHE_MS = 30 * 60 * 1000;
   async function leerEvaluaciones() {
     try {
       const c = JSON.parse(sessionStorage.getItem(CACHE_QRQC) || 'null');
-      if (c && Date.now() - c.t < CACHE_MS) return c.lista.map(x => ({ ...x, fecha: new Date(x.fecha) }));
+      if (c && c.lista?.length && Date.now() - c.t < CACHE_MS) {
+        Object.assign(diag, c.diag || {}, { cache: true });
+        return c.lista.map(x => ({ ...x, fecha: new Date(x.fecha) }));
+      }
     } catch (_) {}
-    const snap = await dbQ.collection('evaluations').get();
-    const lista = [];
+    let snap;
+    try {
+      snap = await dbQ.collection('evaluations').get();
+    } catch (error) {
+      // Respaldo: la misma consulta que usa la página de nivel 2.
+      console.warn('QRQC: lectura completa negada, se usa consulta por fecha', error);
+      snap = await dbQ.collection('evaluations')
+        .where('createdAt', '>=', FS.Timestamp.fromDate(new Date(2020, 0, 1))).get();
+    }
+    const lista = [], categorias = {};
+    let lideres = 0, sinFecha = 0, sinForo = 0, ejemplo = null;
     snap.forEach(doc => {
       const e = doc.data();
-      if (e.categoria === 'lideres') return;
+      const cat = e.categoria == null ? '(vacía)' : String(e.categoria);
+      categorias[cat] = (categorias[cat] || 0) + 1;
+      if (String(e.categoria || '').toLowerCase().startsWith('lider')) { lideres++; return; }
+      if (!ejemplo) ejemplo = Object.keys(e).sort().join(', ');
       const f = fechaEval(e);
-      const nombre = e.foro || e.foroNombre || e.nombreForo || '';
-      if (!f || !nombre) return;
+      const nombre = e.foro || e.foroNombre || e.nombreForo || e.forum || '';
+      if (!f) { sinFecha++; return; }
+      if (!nombre) { sinForo++; return; }
       lista.push({ foro: String(nombre), foroId: e.foroId || '', fecha: f, nivel: nivelAlcanzado(e),
         nivelForo: ['N1', 'N2', 'N3'].includes(e.nivelForo) ? e.nivelForo : '' });
     });
-    try { sessionStorage.setItem(CACHE_QRQC, JSON.stringify({ t: Date.now(), lista: lista.map(x => ({ ...x, fecha: +x.fecha })) })); } catch (_) {}
+    Object.assign(diag, { documentos: snap.size, categorias, lideres, sinFecha, sinForo, campos: ejemplo, cache: false });
+    if (lista.length) {
+      try { sessionStorage.setItem(CACHE_QRQC, JSON.stringify({ t: Date.now(), diag,
+        lista: lista.map(x => ({ ...x, fecha: +x.fecha })) })); } catch (_) {}
+    }
     return lista;
   }
 
   async function cargarQRQC() {
     try {
       const [listaSnap, evaluaciones] = await Promise.all([
-        dbAsis.collection('forosQRQC').get(),
+        dbAsis.collection('forosQRQC').get().catch(error => { diag.errorLista = String(error.code || error.message); return { size: 0, forEach() {} }; }),
         leerEvaluaciones()
       ]);
       totalEvaluaciones = evaluaciones.length;
 
-      // Última evaluación de cada foro (por nombre normalizado).
-      const ultima = {};
+      // Última evaluación de cada foro (por nombre normalizado y por valor/ID tal cual).
+      const ultima = {}, ultimaPorId = {};
+      const quedarseCon = (mapa, k, e) => { if (k && (!mapa[k] || e.fecha > mapa[k].fecha)) mapa[k] = e; };
       for (const e of evaluaciones) {
-        const k = normalizarNombre(e.foro);
-        if (!ultima[k] || e.fecha > ultima[k].fecha) ultima[k] = e;
-      }
-      const ultimaPorId = {};
-      for (const e of evaluaciones) {
-        if (e.foroId && (!ultimaPorId[e.foroId] || e.fecha > ultimaPorId[e.foroId].fecha)) ultimaPorId[e.foroId] = e;
+        quedarseCon(ultima, normalizarNombre(e.foro), e);
+        quedarseCon(ultimaPorId, e.foroId, e);
+        quedarseCon(ultimaPorId, e.foro, e);   // por si "foro" guarda el ID del foro
       }
 
       // Busca la evaluación de un foro: por ID, por nombre exacto o por nombre contenido.
@@ -445,27 +473,53 @@
 
       // Lista oficial de foros (los 33) desde el Registro de Asistencia.
       const usados = new Set();
-      forosQRQC = [];
+      const lista = [];
       listaSnap.forEach(d => {
         const x = d.data();
         if (x.eliminado === true || x.activo === false) return;
         const [ev, k] = buscar(d.id, x.nombre);
         if (k) usados.add(k);
-        forosQRQC.push({ nombre: x.nombre || '—', nivelForo: x.nivel || ev?.nivelForo || '',
+        lista.push({ nombre: x.nombre || '—', nivelForo: x.nivel || ev?.nivelForo || '',
           nivel: ev?.nivel || null, fecha: ev?.fecha || null });
       });
-      // Si no se pudo leer la lista, se usan los foros evaluados.
-      if (!forosQRQC.length) {
-        forosQRQC = Object.values(ultima).map(e => ({ nombre: e.foro, nivelForo: e.nivelForo, nivel: e.nivel, fecha: e.fecha }));
+      diag.forosLista = lista.length;
+      diag.coincidencias = lista.filter(f => f.nivel).length;
+      diag.ejemploLista = lista.slice(0, 5).map(f => f.nombre);
+      diag.ejemploEvaluados = claves.slice(0, 5).map(k => ultima[k].foro);
+
+      // Si la lista no existe o ningún nombre coincide, se muestran los foros evaluados.
+      usandoEvaluados = !lista.length || (diag.coincidencias === 0 && claves.length > 0);
+      if (usandoEvaluados) {
+        forosQRQC = claves.map(k => ({ nombre: ultima[k].foro, nivelForo: ultima[k].nivelForo, nivel: ultima[k].nivel, fecha: ultima[k].fecha }));
         noEmpatados = [];
       } else {
+        forosQRQC = lista;
         noEmpatados = claves.filter(k => !usados.has(k)).map(k => ultima[k]);
       }
       pintarQRQC();
     } catch (error) {
       console.error('QRQC', error);
+      diag.error = String(error.code || '') + ' ' + error.message;
+      pintarDiag();
       ponerEstado('estadoQRQC', mensajeError(error, 'QRQC'), true);
     }
+  }
+
+  function pintarDiag() {
+    const cats = Object.entries(diag.categorias || {}).map(([c, n]) => c + ': ' + n).join(' · ') || '—';
+    document.getElementById('diagQRQC').textContent = [
+      'Documentos leídos en "evaluations": ' + (diag.documentos ?? '—') + (diag.cache ? ' (guardados en el navegador)' : ''),
+      'Por categoría: ' + cats,
+      'Descartadas por Líderes y Supervisores: ' + (diag.lideres ?? 0),
+      'Descartadas por no tener fecha: ' + (diag.sinFecha ?? 0) + ' · por no tener foro: ' + (diag.sinForo ?? 0),
+      'Evaluaciones de foros usadas: ' + totalEvaluaciones,
+      'Foros en la lista oficial (forosQRQC): ' + (diag.forosLista ?? '—') + (diag.errorLista ? ' · error: ' + diag.errorLista : ''),
+      'Foros de la lista con evaluación encontrada: ' + (diag.coincidencias ?? '—'),
+      'Ejemplo de nombres en la lista: ' + (diag.ejemploLista || []).join(' | '),
+      'Ejemplo de nombres en evaluaciones: ' + (diag.ejemploEvaluados || []).join(' | '),
+      'Campos de una evaluación: ' + (diag.campos || '—'),
+      diag.error ? 'ERROR: ' + diag.error : ''
+    ].filter(Boolean).join('\n');
   }
 
   function itemForo(f, color) {
@@ -509,8 +563,10 @@
       document.getElementById('tNoEmpatados').textContent = 'Evaluados que no están en la lista · ' + noEmpatados.length;
       llenarLista(document.getElementById('lNoEmpatados'), noEmpatados.map(e => ({ nombre: e.foro, nivelForo: e.nivelForo, fecha: e.fecha })));
     }
+    pintarDiag();
     ponerEstado('estadoQRQC', total + ' foros' + (filtro ? ' ' + filtro : '') + '. Cada foro cuenta una sola vez, con el nivel de su última evaluación (de cualquier fecha). '
-      + totalEvaluaciones + ' evaluaciones leídas, sin Líderes y Supervisores.');
+      + totalEvaluaciones + ' evaluaciones de foros leídas, sin Líderes y Supervisores.'
+      + (usandoEvaluados ? ' Ningún nombre coincidió con la lista oficial, por eso se muestran los foros tal como vienen en las evaluaciones.' : ''));
   }
 
   /* ================= IP ================= */
