@@ -215,7 +215,7 @@
   // y extensiones (error ERR_BLOCKED_BY_CLIENT / "Could not reach Cloud Firestore backend").
   function conectar(config, nombre) {
     const db = firebase.initializeApp(config, nombre).firestore();
-    db.settings({ experimentalForceLongPolling: true, merge: true });
+    db.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true });
     return db;
   }
   const dbQ = conectar({
