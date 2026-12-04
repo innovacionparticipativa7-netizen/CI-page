@@ -176,8 +176,8 @@
         <p class="pie" id="pieIP"></p>
       </article>
       <article class="card destacada">
-        <h3 id="tituloAsis">Promedio de asistencia a foros</h3>
-        <p class="desc">Asistentes promedio por foro en la semana</p>
+        <h3 id="tituloAsis">Asistencia a foros</h3>
+        <p class="desc">% de foros con asistencia registrada en la semana</p>
         <div class="gauge"><canvas id="gAsis"></canvas></div>
         <p class="pie" id="pieAsis"></p>
       </article>
@@ -208,7 +208,7 @@
 
   // ---- IP ----
   const META_USUARIOS_SEMANA = 40;  // meta de personas únicas por semana (ajústala)
-  const META_ASISTENCIA_FORO = 8;   // meta de asistentes promedio por foro en la semana (ajústala)
+  const META_ASISTENCIA_PCT = 100;  // meta de % de foros con asistencia registrada en la semana
 
   /* ================= FIREBASE ================= */
   // Long polling: evita el canal de streaming que bloquean algunos proxys corporativos
@@ -517,13 +517,13 @@
     }
   }
 
-  /* ================= ASISTENCIA A FOROS (promedio) ================= */
+  /* ================= ASISTENCIA A FOROS (% de la semana) ================= */
   // Usa el resumen que arma la página de nivel 2 (tableroCI/resumen → asistencias):
-  // promedio = asistencias QRQC de la semana ÷ foros vigentes (los que no tuvieron registros cuentan como 0).
+  // % = foros con al menos una asistencia registrada en la semana ÷ foros vigentes.
   const gAsis = crearGauge('gAsis');
   async function cargarAsistencia() {
     const hoy = semanaHoy();
-    document.getElementById('tituloAsis').textContent = 'Promedio de asistencia a foros · ' + etiqueta(hoy);
+    document.getElementById('tituloAsis').textContent = 'Asistencia a foros · ' + etiqueta(hoy);
     try {
       const snap = await dbQ.collection('tableroCI').doc('resumen').get();
       const r = snap.exists ? snap.data() : {};
@@ -531,14 +531,11 @@
       if (!a) throw new Error('aún no hay datos de asistencia; abre una vez la página de nivel 2');
       const porForo = a.semanas?.[hoy]?.foros || {};
       const vigentes = Object.entries(a.foros || {}).filter(([, f]) => !f.eliminado).map(([id]) => id);
-      // Foros eliminados de la lista que sí tuvieron asistencias esta semana también cuentan.
-      const ids = new Set([...vigentes, ...Object.keys(porForo)]);
-      const total = [...ids].reduce((n, id) => n + (porForo[id] || 0), 0);
-      const promedio = ids.size ? total / ids.size : 0;
-      const pct = META_ASISTENCIA_FORO ? promedio / META_ASISTENCIA_FORO * 100 : 0;
-      ponerGauge(gAsis, promedio, Math.max(META_ASISTENCIA_FORO, promedio),
-        promedio.toFixed(1), 'meta ' + fmt(META_ASISTENCIA_FORO), colorSemaforo(pct));
-      document.getElementById('pieAsis').textContent = fmt(total) + ' asistencias en ' + ids.size + ' foros · ' + Math.round(pct) + '% de la meta';
+      const conAsistencia = vigentes.filter(id => (porForo[id] || 0) > 0).length;
+      const total = vigentes.length;
+      const pct = total ? Math.round(conAsistencia / total * 100) : 0;
+      ponerGauge(gAsis, pct, 100, pct + '%', 'meta ' + META_ASISTENCIA_PCT + '%', colorSemaforo(pct / META_ASISTENCIA_PCT * 100));
+      document.getElementById('pieAsis').textContent = conAsistencia + ' de ' + total + ' foros con asistencia registrada';
       ponerEstado('estadoAsis', 'Asistencia: datos del Registro de Asistencia, actualizados el '
         + fechaTexto(r.actualizado?.asistencias) + ' (se refrescan al abrir la página de nivel 2).');
     } catch (error) {
