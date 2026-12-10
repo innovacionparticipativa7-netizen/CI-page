@@ -205,6 +205,14 @@
    - Si se pierde la red, sigue mostrando lo último y reintenta al volver.
    ===================================================================== */
 (() => {
+  const faltan = [typeof Chart === 'undefined' && 'Chart.js', typeof firebase === 'undefined' && 'Firebase'].filter(Boolean);
+  if (faltan.length) {
+    const pie = document.getElementById('actualizado');
+    pie.textContent = 'No cargó ' + faltan.join(' ni ') + ': revisa la conexión a internet del equipo. Se reintenta en 1 min.';
+    pie.style.color = '#F2A65A';
+    setTimeout(() => location.reload(), 60 * 1000);
+    return;
+  }
   /* ================= CONFIGURACIÓN ================= */
   const ACTUALIZAR_MIN = 10;
   const RECARGAR_HORAS = 6;
@@ -269,15 +277,23 @@
   const normalizarNombre = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
     .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
   const colorSemaforo = pct => pct >= 90 ? '#4FB286' : pct >= 70 ? '#E0B43C' : '#D0574B';
+  const errores = {};
   function alerta(id, estado, detalle) {
     const el = document.getElementById(id);
     el.className = 'alerta' + (estado === 'ok' ? '' : ' ' + estado);
-    if (detalle) console.warn(id, detalle);
+    if (estado === 'error') {
+      console.error(id, detalle);
+      const t = String(detalle?.code || '') + ' ' + (detalle?.message || detalle);
+      errores[id] = /resource-exhausted|quota/i.test(t) ? 'cuota de Firebase agotada'
+        : /permission/i.test(t) ? 'sin permiso de lectura'
+        : /unavailable|offline|network|fetch/i.test(t) ? 'sin conexión con Firebase'
+        : (detalle?.message || String(detalle));
+    } else delete errores[id];
   }
 
   /* ================= GAUGES ================= */
   Chart.defaults.font.family = "'Space Grotesk', sans-serif";
-  Chart.defaults.animation = { duration: 900 };
+  Chart.defaults.animation.duration = 900;
 
   // Texto del centro proporcional al tamaño del gauge.
   const textoCentro = {
@@ -531,8 +547,12 @@
   /* ================= CICLO ================= */
   async function actualizarTodo() {
     await Promise.allSettled([cargarPSR(), cargarQRQC(), cargarIP(), cargarAsistencia()]);
-    document.getElementById('actualizado').textContent = 'Actualizado ' + horaTexto(Date.now())
-      + ' · se actualiza cada ' + ACTUALIZAR_MIN + ' min';
+    const nombres = { aPSR: 'PSR', aQRQC: 'QRQC', aIP: 'IP', aAsis: 'Asistencia' };
+    const lista = Object.entries(errores).map(([id, m]) => nombres[id] + ': ' + m);
+    const pie = document.getElementById('actualizado');
+    pie.textContent = lista.length ? 'Error · ' + lista.join(' · ')
+      : 'Actualizado ' + horaTexto(Date.now()) + ' · se actualiza cada ' + ACTUALIZAR_MIN + ' min';
+    pie.style.color = lista.length ? '#F2A65A' : '';
   }
 
   reloj();
