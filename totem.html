@@ -105,6 +105,29 @@
   .panel.qrqc .gauge-box{ display:flex; flex-direction:column; min-height:0; }
   .panel.qrqc .foros{ flex:1; height:auto; min-height:0; }
 
+  /* --- Panel inferior: IP + Rituales --- */
+  .fila.inferior{ grid-template-columns: 270px 1fr; gap:24px; align-items:stretch; }
+  .col-ip{ border-right:1px solid var(--line); padding-right:24px; display:flex; flex-direction:column; justify-content:center; }
+  .col-ip .tag{ text-align:left; }
+  .sub-h2{ margin:0; font-weight:300; font-size:28px; text-align:left; }
+  .col-ip .sub-h2{ margin-bottom:10px; }
+  .gauge.grande{ height:200px; }
+  .col-rit .panel-head{ margin-bottom:8px; }
+  .rit-actual{ text-align:right; line-height:1; }
+  .rit-actual strong{ display:block; font-size:54px; font-weight:500; }
+  .rit-actual span{ font-size:16px; color:var(--dim); }
+  .barras{ position:relative; height:190px; }
+  .barra-pct{ height:10px; border-radius:999px; background:rgba(234,240,245,0.09); overflow:hidden; margin:10px 0 14px; }
+  .barra-pct > div{ height:100%; width:0; border-radius:999px; background:var(--sky); transition:width .6s ease; }
+  .areas{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px 14px; }
+  .area{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--dim); min-width:0; }
+  .area span{ line-height:1.2; }
+  .area{ align-items:flex-start; }
+  .area i{ margin-top:4px; }
+  .area i{ width:9px; height:9px; border-radius:50%; flex-shrink:0; background:#D0574B; }
+  .area.ok{ color:var(--text); }
+  .area.ok i{ background:#4FB286; box-shadow:0 0 6px rgba(79,178,134,.7); }
+
   /* --- Pie de página --- */
   .pie-pagina{ display:flex; justify-content:space-between; align-items:center; font-size:16px; color:var(--dim); }
   .alertas{ display:flex; gap:18px; }
@@ -165,22 +188,27 @@
     </div>
   </section>
 
-  <!-- IP -->
+  <!-- IP + RITUALES -->
   <section class="panel">
-    <div class="panel-head">
-      <div><p class="tag">04 · IP</p><h2>Innovación Participativa</h2></div>
-      <div class="nota" id="notaIP"></div>
-    </div>
-    <div class="fila dos">
-      <div class="gauge-box destacado">
-        <h3>Visitas al catálogo</h3>
-        <div class="gauge"><canvas id="gIP"></canvas></div>
+    <div class="fila inferior">
+      <div class="gauge-box destacado col-ip">
+        <p class="tag">04 · IP</p>
+        <h2 class="sub-h2">Visitas al catálogo</h2>
+        <div class="gauge grande"><canvas id="gIP"></canvas></div>
         <p class="pie" id="pieIP"></p>
+        <p class="pie" id="notaIP"></p>
       </div>
-      <div class="gauge-box destacado">
-        <h3>Asistencia a foros</h3>
-        <div class="gauge"><canvas id="gAsis"></canvas></div>
-        <p class="pie" id="pieAsis"></p>
+      <div class="col-rit">
+        <div class="panel-head">
+          <div><p class="tag">06 · Rituales</p><h2 class="sub-h2">Cumplimiento de rituales</h2></div>
+          <div class="rit-actual">
+            <strong id="ritPct">—</strong>
+            <span id="ritTitulo">semana actual</span>
+          </div>
+        </div>
+        <div class="barras"><canvas id="gRituales"></canvas></div>
+        <div class="barra-pct"><div id="ritBarra"></div></div>
+        <div class="areas" id="ritAreas"></div>
       </div>
     </div>
   </section>
@@ -191,7 +219,7 @@
       <span class="alerta espera" id="aPSR"><i></i>PSR</span>
       <span class="alerta espera" id="aQRQC"><i></i>QRQC</span>
       <span class="alerta espera" id="aIP"><i></i>IP</span>
-      <span class="alerta espera" id="aAsis"><i></i>Asistencia</span>
+      <span class="alerta espera" id="aRit"><i></i>Rituales</span>
     </div>
   </footer>
 </div>
@@ -224,7 +252,13 @@
 
   // IP
   const META_USUARIOS_SEMANA = 40;
-  const META_ASISTENCIA_PCT = 100;
+  // Rituales (mismas áreas que la página de Rituales y el nivel 2)
+  const ASIS_INICIO = '2026-W32';
+  const SEMANAS_RITUALES = 10;      // semanas que se muestran en la gráfica
+  const META_RITUALES_PCT = 100;
+  const AREAS_RITUALES = ["LAVS","ENVIOS A220","GALLEYS & SMALL/MONUMENTOS","SHIP LOOSE","F2F","CASCADAS",
+    "MAQUINADO Y TROQUELADO","AIRBUS","BONDEO","COMAC","DECORADO, PINTURA Y LIJADO","MANTENIMIENTO","ALMACEN",
+    "INSERTOS A220","CNC 3X","CNC 5X","LAMINADO / HORNOS","BOEING","MOLDES / PRENSAS","DUCTOS","BERTHA ZERON"];
 
   /* ================= ESCALA DEL ESCENARIO ================= */
   const escenario = document.getElementById('escenario');
@@ -515,39 +549,102 @@
       snap.forEach(d => { const e = normalizarCodigo(d.data().empleadoId); if (e) personas.add(e); });
       const n = personas.size;
       const pct = META_USUARIOS_SEMANA ? n / META_USUARIOS_SEMANA * 100 : 0;
-      ponerGauge(gIP, n, Math.max(META_USUARIOS_SEMANA, n), fmt(n), 'personas · meta ' + fmt(META_USUARIOS_SEMANA), colorSemaforo(pct));
-      document.getElementById('pieIP').textContent = fmt(snap.size) + ' visitas · ' + Math.round(pct) + '% de la meta';
-      document.getElementById('notaIP').textContent = 'Semana ' + etiqueta(hoy);
+      ponerGauge(gIP, n, Math.max(META_USUARIOS_SEMANA, n), fmt(n), 'meta ' + fmt(META_USUARIOS_SEMANA), colorSemaforo(pct));
+      document.getElementById('pieIP').textContent = fmt(n) + ' personas · ' + fmt(snap.size) + ' visitas';
+      document.getElementById('notaIP').textContent = 'Semana ' + etiqueta(hoy) + ' (lunes a hoy)';
       alerta('aIP', 'ok');
     } catch (error) {
       alerta('aIP', 'error', error);
     }
   }
 
-  const gAsis = crearGauge('gAsis');
-  async function cargarAsistencia() {
+  /* ================= RITUALES ================= */
+  // Datos de tableroCI/resumen → asistencias.semanas[semana].areas (lo arma la página de nivel 2).
+  const colorRit = v => v >= 90 ? '#4FB286' : v >= 70 ? '#E0B43C' : '#D0574B';
+  // Porcentaje encima de cada barra (sin plugin extra).
+  const etiquetasBarras = {
+    id: 'etiquetasBarras',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart;
+      const meta = chart.getDatasetMeta(1);
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = "500 14px 'Space Grotesk', sans-serif";
+      ctx.fillStyle = '#EAF0F5';
+      meta.data.forEach((bar, i) => {
+        const v = chart.data.datasets[1].data[i];
+        if (v != null) ctx.fillText(v + '%', bar.x, bar.y - 4);
+      });
+      ctx.restore();
+    }
+  };
+  const gRituales = new Chart(document.getElementById('gRituales'), {
+    data: { labels: [], datasets: [
+      { type: 'line', label: 'Meta', data: [], borderColor: '#F2A65A', borderWidth: 2, pointRadius: 0, order: 0 },
+      { type: 'bar', label: '% Cumplimiento', data: [], order: 1, borderRadius: 4, maxBarThickness: 40,
+        backgroundColor: c => colorRit(c.raw || 0) }
+    ] },
+    plugins: [etiquetasBarras],
+    options: {
+      responsive: true, maintainAspectRatio: false, events: [],
+      layout: { padding: { top: 22 } },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: 'rgba(234,240,245,0.6)', font: { size: 13 } } },
+        y: { min: 0, max: 100, ticks: { stepSize: 50, color: 'rgba(234,240,245,0.45)', font: { size: 12 }, callback: v => v + '%' },
+             grid: { color: 'rgba(234,240,245,0.07)' }, border: { display: false } }
+      }
+    }
+  });
+
+  function semanasEntre(desde, hasta) {
+    const d = lunesDe(desde), lista = [];
+    for (let i = 0; i < 260; i++) { const k = semanaISO(d); if (k > hasta) break; lista.push(k); d.setDate(d.getDate() + 7); }
+    return lista;
+  }
+  const areasDe = (datos, s) => (datos[s]?.areas || []).filter(a => AREAS_RITUALES.includes(a));
+
+  async function cargarRituales() {
     const hoy = semanaHoy();
     try {
       const snap = await dbQ.collection('tableroCI').doc('resumen').get();
       const a = snap.exists ? snap.data().asistencias : null;
-      if (!a) throw new Error('sin datos de asistencia en el resumen');
-      const porForo = a.semanas?.[hoy]?.foros || {};
-      const vigentes = Object.entries(a.foros || {}).filter(([, f]) => !f.eliminado).map(([id]) => id);
-      const con = vigentes.filter(id => (porForo[id] || 0) > 0).length;
-      const total = vigentes.length;
-      const pct = total ? Math.round(con / total * 100) : 0;
-      ponerGauge(gAsis, pct, 100, pct + '%', 'meta ' + META_ASISTENCIA_PCT + '%', colorSemaforo(pct / META_ASISTENCIA_PCT * 100));
-      document.getElementById('pieAsis').textContent = con + ' de ' + total + ' foros con asistencia';
-      alerta('aAsis', 'ok');
+      if (!a) throw new Error('sin datos de rituales en el resumen');
+      const datos = a.semanas || {};
+      const semanas = semanasEntre(ASIS_INICIO, hoy).slice(-SEMANAS_RITUALES);
+      const pcts = semanas.map(s => Math.round(areasDe(datos, s).length / AREAS_RITUALES.length * 100));
+      gRituales.data.labels = semanas.map(etiqueta);
+      gRituales.data.datasets[0].data = semanas.map(() => META_RITUALES_PCT);
+      gRituales.data.datasets[1].data = pcts;
+      gRituales.update();
+
+      // Semana actual: porcentaje, barra y semáforo por área.
+      const registradas = new Set(areasDe(datos, hoy));
+      const pct = Math.round(registradas.size / AREAS_RITUALES.length * 100);
+      const color = colorRit(pct / META_RITUALES_PCT * 100);
+      const el = document.getElementById('ritPct');
+      el.textContent = pct + '%'; el.style.color = color;
+      document.getElementById('ritTitulo').textContent = etiqueta(hoy) + ' · ' + registradas.size + ' de ' + AREAS_RITUALES.length + ' áreas';
+      const barra = document.getElementById('ritBarra');
+      barra.style.width = pct + '%'; barra.style.background = color;
+      document.getElementById('ritAreas').replaceChildren(...AREAS_RITUALES.map(nombre => {
+        const div = document.createElement('div');
+        div.className = 'area' + (registradas.has(nombre) ? ' ok' : '');
+        const punto = document.createElement('i');
+        const txt = document.createElement('span'); txt.textContent = nombre;
+        div.append(punto, txt);
+        return div;
+      }));
+      alerta('aRit', 'ok');
     } catch (error) {
-      alerta('aAsis', 'error', error);
+      alerta('aRit', 'error', error);
     }
   }
 
   /* ================= CICLO ================= */
   async function actualizarTodo() {
-    await Promise.allSettled([cargarPSR(), cargarQRQC(), cargarIP(), cargarAsistencia()]);
-    const nombres = { aPSR: 'PSR', aQRQC: 'QRQC', aIP: 'IP', aAsis: 'Asistencia' };
+    await Promise.allSettled([cargarPSR(), cargarQRQC(), cargarIP(), cargarRituales()]);
+    const nombres = { aPSR: 'PSR', aQRQC: 'QRQC', aIP: 'IP', aRit: 'Rituales' };
     const lista = Object.entries(errores).map(([id, m]) => nombres[id] + ': ' + m);
     const pie = document.getElementById('actualizado');
     pie.textContent = lista.length ? 'Error · ' + lista.join(' · ')
@@ -565,5 +662,7 @@
   setInterval(() => { if (navigator.onLine) location.reload(); }, RECARGAR_HORAS * 60 * 60 * 1000);
 })();
 </script>
+</body>
+</html>
 </body>
 </html>
