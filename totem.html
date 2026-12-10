@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<link rel="icon" type="image/png" href="logoCI.png">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Central CI · Tótem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+  /* Diseñada para pantalla vertical Full HD (1080 × 1920).
+     El "escenario" mide exactamente eso y se escala para llenar cualquier pantalla. */
+  :root{
+    --void:#070A10;
+    --panel: rgba(255,255,255,0.03);
+    --text:#EAF0F5;
+    --dim: rgba(234,240,245,0.55);
+    --line: rgba(234,240,245,0.12);
+    --sky:#5FA8D3;
+    --accent:#F2A65A;
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; padding:0; width:100%; height:100%; overflow:hidden; background:var(--void); }
+  body{
+    color:var(--text); font-family:'Space Grotesk', sans-serif; font-weight:400;
+    cursor:none; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent;
+  }
+
+  .escenario{
+    position:absolute; top:0; left:0;
+    width:1080px; height:1920px;
+    transform-origin:top left;
+    padding:56px 48px 36px;
+    display:flex; flex-direction:column; gap:28px;
+    background:
+      radial-gradient(ellipse 90% 40% at 50% 0%, rgba(95,168,211,0.10), transparent 70%),
+      var(--void);
+  }
+  .escenario::before{
+    content:""; position:absolute; inset:0; pointer-events:none;
+    background-image:
+      linear-gradient(rgba(234,240,245,0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(234,240,245,0.035) 1px, transparent 1px);
+    background-size:72px 72px;
+    mask-image: radial-gradient(ellipse 80% 50% at 50% 10%, black 0%, transparent 80%);
+  }
+  .escenario > *{ position:relative; }
+
+  /* --- Encabezado --- */
+  .cabecera{ display:flex; align-items:center; justify-content:space-between; gap:24px; }
+  .marca{ display:flex; align-items:center; gap:22px; }
+  .marca img{ width:96px; height:96px; border-radius:50%; object-fit:cover; background:#0D121B; }
+  .eyebrow{ display:flex; align-items:center; gap:12px; font-size:18px; letter-spacing:6px; color:var(--sky); margin:0 0 8px; }
+  .eyebrow::before{ content:""; width:10px; height:10px; border-radius:50%; background:var(--sky); box-shadow:0 0 12px 2px var(--sky); }
+  .marca h1{ margin:0; font-weight:300; font-size:46px; line-height:1.05; letter-spacing:-.5px; }
+  .reloj{ text-align:right; }
+  .reloj .hora{ font-size:76px; font-weight:300; line-height:1; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+  .reloj .fecha{ font-size:20px; color:var(--dim); margin-top:6px; text-transform:capitalize; }
+  .reloj .semana{ display:inline-block; margin-top:10px; font-size:18px; letter-spacing:3px; color:var(--void);
+    background:var(--sky); border-radius:999px; padding:5px 16px; font-weight:600; }
+
+  /* --- Paneles --- */
+  .panel{
+    background:var(--panel); border:1px solid var(--line); border-radius:24px;
+    padding:24px 28px 20px;
+  }
+  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:14px; }
+  .tag{ font-size:16px; letter-spacing:5px; color:var(--sky); text-transform:uppercase; margin:0 0 4px; }
+  .panel h2{ margin:0; font-weight:300; font-size:34px; }
+  .panel-head .nota{ font-size:16px; color:var(--dim); text-align:right; }
+
+  .fila{ display:grid; gap:16px; }
+  .fila.cuatro{ grid-template-columns:repeat(4, 1fr); }
+  .fila.dos{ grid-template-columns:repeat(2, 1fr); gap:24px; }
+
+  .gauge-box{ text-align:center; min-width:0; }
+  .gauge-box h3{ margin:0 0 2px; font-weight:500; font-size:22px; letter-spacing:1px; }
+  .gauge{ position:relative; height:170px; flex-shrink:0; }
+  .fila.dos .gauge{ height:230px; }
+  .gauge-box .pie{ margin:6px 0 0; font-size:17px; color:var(--dim); }
+  .gauge-box.destacado h3{ color:var(--sky); }
+
+  /* Listas de foros con desplazamiento automático */
+  .foros{
+    list-style:none; margin:12px 0 0; padding:10px 0 0; border-top:1px solid var(--line);
+    text-align:left; height:420px; overflow:hidden;
+  }
+  .foros li{ display:flex; align-items:center; gap:8px; font-size:16px; padding:5px 0; min-width:0; }
+  .foros li .nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+  .foros li .niv{ font-size:13px; letter-spacing:1px; color:var(--dim); flex-shrink:0; }
+  .foros li i{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
+  .foros li.vacio{ color:var(--dim); justify-content:center; }
+  .leyenda{ display:flex; gap:22px; font-size:15px; color:var(--dim); }
+  .leyenda span{ display:flex; align-items:center; gap:7px; }
+  .leyenda i{ width:10px; height:10px; border-radius:50%; }
+
+  .panel.qrqc{ flex:1; display:flex; flex-direction:column; min-height:0; }
+  .panel.qrqc .fila{ flex:1; min-height:0; grid-template-rows:minmax(0, 1fr); }
+  .panel.qrqc .gauge-box{ display:flex; flex-direction:column; min-height:0; }
+  .panel.qrqc .foros{ flex:1; height:auto; min-height:0; }
+
+  /* --- Pie de página --- */
+  .pie-pagina{ display:flex; justify-content:space-between; align-items:center; font-size:16px; color:var(--dim); }
+  .alertas{ display:flex; gap:18px; }
+  .alerta{ display:flex; align-items:center; gap:8px; }
+  .alerta i{ width:10px; height:10px; border-radius:50%; background:#4FB286; box-shadow:0 0 8px rgba(79,178,134,.7); }
+  .alerta.error i{ background:#D0574B; box-shadow:0 0 8px rgba(208,87,75,.7); }
+  .alerta.espera i{ background:#E0B43C; box-shadow:none; }
+</style>
+</head>
+<body>
+
+<div class="escenario" id="escenario">
+
+  <header class="cabecera">
+    <div class="marca">
+      <img src="logoCI.png" alt="" onerror="this.style.display='none'">
+      <div>
+        <p class="eyebrow">MEJORA CONTINUA</p>
+        <h1>Indicadores<br>de la planta</h1>
+      </div>
+    </div>
+    <div class="reloj">
+      <div class="hora" id="hora">--:--</div>
+      <div class="fecha" id="fecha"></div>
+      <div class="semana" id="semana">WK --</div>
+    </div>
+  </header>
+
+  <!-- PSR -->
+  <section class="panel">
+    <div class="panel-head">
+      <div><p class="tag">01 · PSR</p><h2>Evaluación de proyectos</h2></div>
+      <div class="nota" id="notaPSR"></div>
+    </div>
+    <div class="fila cuatro">
+      <div class="gauge-box"><h3>KPI</h3><div class="gauge"><canvas id="gPsrKpi"></canvas></div></div>
+      <div class="gauge-box"><h3>Gantt</h3><div class="gauge"><canvas id="gPsrGantt"></canvas></div></div>
+      <div class="gauge-box"><h3>PDCA</h3><div class="gauge"><canvas id="gPsrPdca"></canvas></div></div>
+      <div class="gauge-box destacado"><h3>General</h3><div class="gauge"><canvas id="gPsrGeneral"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- QRQC -->
+  <section class="panel qrqc">
+    <div class="panel-head">
+      <div><p class="tag">03 · QRQC</p><h2>Nivel actual de los foros</h2></div>
+      <div class="leyenda">
+        <span><i style="background:#5FA8D3"></i>N1</span>
+        <span><i style="background:#2C74B3"></i>N2</span>
+        <span><i style="background:#E0B43C"></i>N3</span>
+      </div>
+    </div>
+    <div class="fila cuatro">
+      <div class="gauge-box"><h3>Básico</h3><div class="gauge"><canvas id="gBasico"></canvas></div><ul class="foros" id="lBasico"></ul></div>
+      <div class="gauge-box"><h3>Bronce</h3><div class="gauge"><canvas id="gBronce"></canvas></div><ul class="foros" id="lBronce"></ul></div>
+      <div class="gauge-box"><h3>Plata</h3><div class="gauge"><canvas id="gPlata"></canvas></div><ul class="foros" id="lPlata"></ul></div>
+      <div class="gauge-box"><h3>Oro</h3><div class="gauge"><canvas id="gOro"></canvas></div><ul class="foros" id="lOro"></ul></div>
+    </div>
+  </section>
+
+  <!-- IP -->
+  <section class="panel">
+    <div class="panel-head">
+      <div><p class="tag">04 · IP</p><h2>Innovación Participativa</h2></div>
+      <div class="nota" id="notaIP"></div>
+    </div>
+    <div class="fila dos">
+      <div class="gauge-box destacado">
+        <h3>Visitas al catálogo</h3>
+        <div class="gauge"><canvas id="gIP"></canvas></div>
+        <p class="pie" id="pieIP"></p>
+      </div>
+      <div class="gauge-box destacado">
+        <h3>Asistencia a foros</h3>
+        <div class="gauge"><canvas id="gAsis"></canvas></div>
+        <p class="pie" id="pieAsis"></p>
+      </div>
+    </div>
+  </section>
+
+  <footer class="pie-pagina">
+    <div id="actualizado">Cargando datos…</div>
+    <div class="alertas">
+      <span class="alerta espera" id="aPSR"><i></i>PSR</span>
+      <span class="alerta espera" id="aQRQC"><i></i>QRQC</span>
+      <span class="alerta espera" id="aIP"><i></i>IP</span>
+      <span class="alerta espera" id="aAsis"><i></i>Asistencia</span>
+    </div>
+  </footer>
+</div>
+
+<script>
+/* =====================================================================
+   CENTRAL CI · TÓTEM (pantalla vertical 1080 × 1920)
+   Solo lectura. Mismas fuentes y cálculos que la página de nivel 1.
+   - Se actualiza sola cada ACTUALIZAR_MIN minutos.
+   - Se recarga completa cada RECARGAR_HORAS horas (evita que el navegador se sature).
+   - Si se pierde la red, sigue mostrando lo último y reintenta al volver.
+   ===================================================================== */
+(() => {
+  /* ================= CONFIGURACIÓN ================= */
+  const ACTUALIZAR_MIN = 10;
+  const RECARGAR_HORAS = 6;
+
+  // PSR
+  const PSR_COLECCION = 'proyectos';
+  const PSR_CAMPOS = { kpi: 'scoreKPI', gantt: 'scoreSchedule', pdca: 'scorePresentation', general: 'overallScore' };
+  const ESCALA_PSR = 100;
+
+  // IP
+  const META_USUARIOS_SEMANA = 40;
+  const META_ASISTENCIA_PCT = 100;
+
+  /* ================= ESCALA DEL ESCENARIO ================= */
+  const escenario = document.getElementById('escenario');
+  function ajustar() {
+    const s = Math.min(innerWidth / 1080, innerHeight / 1920);
+    const x = (innerWidth - 1080 * s) / 2, y = (innerHeight - 1920 * s) / 2;
+    escenario.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+  }
+  addEventListener('resize', ajustar);
+  ajustar();
+
+  /* ================= RELOJ ================= */
+  function reloj() {
+    const d = new Date();
+    document.getElementById('hora').textContent = d.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit', hour12: false });
+    document.getElementById('fecha').textContent = d.toLocaleDateString('es-MX', { weekday: 'long', day: 'numeric', month: 'long' });
+    document.getElementById('semana').textContent = etiqueta(semanaHoy());
+  }
+
+  /* ================= FIREBASE ================= */
+  function conectar(config, nombre) {
+    const db = firebase.initializeApp(config, nombre).firestore();
+    db.settings({ experimentalForceLongPolling: true, experimentalAutoDetectLongPolling: false, merge: true });
+    return db;
+  }
+  const dbQ = conectar({ apiKey: "AIzaSyAxgVTBhEcgv38cFX4vLJfDKiMaZXYNKIA", authDomain: "qrqc-maturity.firebaseapp.com", projectId: "qrqc-maturity" }, 'qrqc');
+  const dbIP = conectar({ apiKey: "AIzaSyCfS-TI8g2KEUWQmCafvf-Ig4KtZa2o_W8", authDomain: "catalogo-ee5b7.firebaseapp.com", projectId: "catalogo-ee5b7" }, 'ip');
+  const dbPSR = conectar({ apiKey: "AIzaSyAoVH8wQ2ofolAaJYdFnu1COcwI-xvaNnM", authDomain: "panel-proyectos-f119f.firebaseapp.com", projectId: "panel-proyectos-f119f" }, 'psr');
+  const FS = firebase.firestore;
+
+  /* ================= SEMANAS ISO ================= */
+  const clave = (a, s) => a + '-W' + String(s).padStart(2, '0');
+  function semanaISO(fecha) {
+    const t = new Date(fecha.getFullYear(), fecha.getMonth(), fecha.getDate());
+    t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
+    const anio = t.getFullYear(), enero4 = new Date(anio, 0, 4);
+    return clave(anio, 1 + Math.round(((t - enero4) / 864e5 - 3 + ((enero4.getDay() + 6) % 7)) / 7));
+  }
+  function lunesDe(k) {
+    const anio = +k.slice(0, 4), sem = +k.slice(6), enero4 = new Date(anio, 0, 4);
+    return new Date(anio, 0, 4 - ((enero4.getDay() + 6) % 7) + (sem - 1) * 7);
+  }
+  const etiqueta = k => 'WK ' + Number(k.slice(6));
+  const semanaHoy = () => semanaISO(new Date());
+
+  /* ================= UTILIDADES ================= */
+  const fmt = v => v == null ? '—' : Number(v).toLocaleString('es-MX');
+  const horaTexto = ms => ms ? new Date(ms).toLocaleString('es-MX', { dateStyle: 'short', timeStyle: 'short' }) : '—';
+  const normalizarCodigo = v => String(v || '').trim().replace(/\D/g, '').replace(/^0+/, '');
+  const normalizarNombre = v => String(v || '').normalize('NFD').replace(/[̀-ͯ]/g, '')
+    .toUpperCase().replace(/[^A-Z0-9]+/g, ' ').trim();
+  const colorSemaforo = pct => pct >= 90 ? '#4FB286' : pct >= 70 ? '#E0B43C' : '#D0574B';
+  function alerta(id, estado, detalle) {
+    const el = document.getElementById(id);
+    el.className = 'alerta' + (estado === 'ok' ? '' : ' ' + estado);
+    if (detalle) console.warn(id, detalle);
+  }
+
+  /* ================= GAUGES ================= */
+  Chart.defaults.font.family = "'Space Grotesk', sans-serif";
+  Chart.defaults.animation = { duration: 900 };
+
+  // Texto del centro proporcional al tamaño del gauge.
+  const textoCentro = {
+    id: 'textoCentro',
+    afterDraw(chart) {
+      const meta = chart.getDatasetMeta(0).data[0];
+      if (!meta) return;
+      const { ctx } = chart, x = meta.x, y = meta.y, r = meta.outerRadius;
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#EAF0F5';
+      ctx.font = `500 ${Math.round(r * 0.42)}px 'Space Grotesk', sans-serif`;
+      ctx.fillText(chart.$texto ?? '—', x, y - r * 0.08);
+      ctx.fillStyle = 'rgba(234,240,245,0.55)';
+      const sub = Math.min(20, Math.max(13, Math.round(r * 0.15)));
+      ctx.font = `400 ${sub}px 'Space Grotesk', sans-serif`;
+      ctx.fillText(chart.$sub ?? '', x, y + sub - 2);   // cabe en el margen inferior de 22 px
+      ctx.restore();
+    }
+  };
+  function crearGauge(id) {
+    return new Chart(document.getElementById(id), {
+      type: 'doughnut',
+      data: { datasets: [{ data: [0, 1], backgroundColor: ['#5FA8D3', 'rgba(234,240,245,0.09)'], borderWidth: 0, borderRadius: 6 }] },
+      plugins: [textoCentro],
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        rotation: -90, circumference: 180, cutout: '74%',
+        layout: { padding: { top: 4, bottom: 22 } },
+        events: [],
+        plugins: { legend: { display: false }, tooltip: { enabled: false } }
+      }
+    });
+  }
+  function ponerGauge(chart, valor, max, texto, sub, color) {
+    const v = Math.max(0, Math.min(valor || 0, max || 0));
+    chart.data.datasets[0].data = max > 0 ? [v, max - v] : [0, 1];
+    chart.data.datasets[0].backgroundColor[0] = color;
+    chart.$texto = texto; chart.$sub = sub;
+    chart.update();
+  }
+
+  /* ================= PSR ================= */
+  const gPSR = { kpi: crearGauge('gPsrKpi'), gantt: crearGauge('gPsrGantt'), pdca: crearGauge('gPsrPdca'), general: crearGauge('gPsrGeneral') };
+  function pintarGaugePSR(chart, v) {
+    const pct = v == null ? 0 : v / ESCALA_PSR * 100;
+    const texto = v == null ? '—' : (ESCALA_PSR === 100 ? Math.round(v) + '%' : v.toFixed(1));
+    const sub = v == null ? 'sin datos' : (ESCALA_PSR === 100 ? 'promedio' : 'de ' + ESCALA_PSR);
+    ponerGauge(chart, v ?? 0, ESCALA_PSR, texto, sub, colorSemaforo(pct));
+  }
+  async function cargarPSR() {
+    try {
+      const snap = await dbPSR.collection(PSR_COLECCION).get();
+      const suma = {}, n = {};
+      for (const k of Object.keys(PSR_CAMPOS)) { suma[k] = 0; n[k] = 0; }
+      let evaluados = 0;
+      snap.forEach(doc => {
+        const d = doc.data();
+        if (d.eliminado === true) return;
+        let alguno = false;
+        for (const [k, campo] of Object.entries(PSR_CAMPOS)) {
+          const crudo = d[campo];
+          if (crudo === null || crudo === undefined || crudo === '') continue;
+          const v = Number(crudo);
+          if (Number.isFinite(v)) { suma[k] += v; n[k]++; alguno = true; }
+        }
+        if (alguno) evaluados++;
+      });
+      const prom = {};
+      for (const k of Object.keys(suma)) prom[k] = n[k] ? suma[k] / n[k] : null;
+      if (prom.general == null) {
+        const tres = [prom.kpi, prom.gantt, prom.pdca].filter(v => v != null);
+        prom.general = tres.length ? tres.reduce((a, b) => a + b, 0) / tres.length : null;
+      }
+      for (const [k, chart] of Object.entries(gPSR)) pintarGaugePSR(chart, prom[k]);
+      document.getElementById('notaPSR').textContent = evaluados + ' proyectos evaluados';
+      alerta('aPSR', 'ok');
+    } catch (error) {
+      alerta('aPSR', 'error', error);   // conserva los últimos valores en pantalla
+    }
+  }
+
+  /* ================= QRQC ================= */
+  const ORDEN_NIVELES = ['BASICO', 'BRONCE', 'PLATA', 'ORO'];
+  const NIVELES = [
+    { k: 'BASICO', g: crearGauge('gBasico'), l: 'lBasico', color: '#D0574B' },
+    { k: 'BRONCE', g: crearGauge('gBronce'), l: 'lBronce', color: '#C98A4B' },
+    { k: 'PLATA',  g: crearGauge('gPlata'),  l: 'lPlata',  color: '#A9B6C3' },
+    { k: 'ORO',    g: crearGauge('gOro'),    l: 'lOro',    color: '#E0B43C' }
+  ];
+  const COLOR_NIVEL_FORO = { N1: '#5FA8D3', N2: '#2C74B3', N3: '#E0B43C' };
+
+  function fechaEval(e) {
+    if (e.createdAt && typeof e.createdAt.toDate === 'function') return e.createdAt.toDate();
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(e.fecha || '');
+    return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+  }
+  function nivelAlcanzado(e) {
+    const lt = e.levTotals || {}, secs = e.sections || [];
+    let alcanzado = null;
+    for (const lev of ORDEN_NIVELES) {
+      const total = secs.filter(s => s.niveles && s.niveles.some(n => n.nivel === lev)).length;
+      if (total > 0 && (lt[lev] || 0) === total) alcanzado = lev;
+    }
+    return alcanzado || 'BASICO';
+  }
+
+  // Copia en el navegador por 1 h (comparte la del nivel 1 si se abren en el mismo equipo).
+  const CACHE_QRQC = 'nivel1-qrqc-v4', CACHE_MS = 60 * 60 * 1000;
+  function leerCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CACHE_QRQC) || 'null');
+      return c && c.lista?.length ? { t: c.t, lista: c.lista.map(x => ({ ...x, fecha: new Date(x.fecha) })) } : null;
+    } catch (_) { return null; }
+  }
+  async function leerEvaluaciones() {
+    const cache = leerCache();
+    if (cache && Date.now() - cache.t < CACHE_MS) return { lista: cache.lista, viejo: false };
+    let snap;
+    try {
+      try {
+        snap = await dbQ.collection('evaluations').get();
+      } catch (error) {
+        if (/resource-exhausted|quota/i.test(String(error.code) + error.message)) throw error;
+        snap = await dbQ.collection('evaluations').where('createdAt', '>=', FS.Timestamp.fromDate(new Date(2020, 0, 1))).get();
+      }
+    } catch (error) {
+      if (cache) return { lista: cache.lista, viejo: true };
+      throw error;
+    }
+    const lista = [];
+    snap.forEach(doc => {
+      const e = doc.data();
+      if (String(e.categoria || '').toLowerCase().startsWith('lider')) return;
+      const f = fechaEval(e);
+      const nombre = e.foro || e.foroNombre || e.nombreForo || '';
+      if (!f || !nombre) return;
+      lista.push({ foro: String(nombre), fecha: f, nivel: nivelAlcanzado(e),
+        nivelForo: ['N1', 'N2', 'N3'].includes(e.nivelForo) ? e.nivelForo : '' });
+    });
+    if (lista.length) {
+      try { localStorage.setItem(CACHE_QRQC, JSON.stringify({ t: Date.now(), lista: lista.map(x => ({ ...x, fecha: +x.fecha })) })); } catch (_) {}
+      return { lista, viejo: false };
+    }
+    return { lista: cache?.lista || [], viejo: !!cache };
+  }
+
+  function llenarLista(ul, foros) {
+    const orden = { N1: 1, N2: 2, N3: 3 };
+    const lista = [...foros].sort((a, b) => (orden[a.nivelForo] || 9) - (orden[b.nivelForo] || 9)
+      || String(a.nombre).localeCompare(String(b.nombre), 'es'));
+    if (!lista.length) {
+      const li = document.createElement('li'); li.className = 'vacio'; li.textContent = 'Ninguno';
+      ul.replaceChildren(li); ul.scrollTop = 0; return;
+    }
+    ul.replaceChildren(...lista.map(f => {
+      const li = document.createElement('li');
+      const punto = document.createElement('i'); punto.style.background = COLOR_NIVEL_FORO[f.nivelForo] || '#9AA7B4';
+      const nom = document.createElement('span'); nom.className = 'nom'; nom.textContent = f.nombre;
+      const niv = document.createElement('span'); niv.className = 'niv'; niv.textContent = f.nivelForo;
+      li.append(punto, nom, niv);
+      return li;
+    }));
+    ul.scrollTop = 0;
+  }
+
+  async function cargarQRQC() {
+    try {
+      const { lista: evaluaciones, viejo } = await leerEvaluaciones();
+      const ultima = {};
+      for (const e of evaluaciones) {
+        const k = normalizarNombre(e.foro);
+        if (k && (!ultima[k] || e.fecha > ultima[k].fecha)) ultima[k] = e;
+      }
+      const foros = Object.values(ultima).map(e => ({ nombre: e.foro, nivelForo: e.nivelForo, nivel: e.nivel }));
+      const total = foros.length;
+      for (const n of NIVELES) {
+        const enNivel = foros.filter(f => f.nivel === n.k);
+        ponerGauge(n.g, enNivel.length, total, fmt(enNivel.length), 'de ' + total + ' foros', n.color);
+        llenarLista(document.getElementById(n.l), enNivel);
+      }
+      alerta('aQRQC', viejo ? 'espera' : 'ok');
+    } catch (error) {
+      alerta('aQRQC', 'error', error);
+    }
+  }
+
+  // Desplazamiento lento de las listas largas: pausa arriba, baja, pausa abajo, vuelve arriba.
+  const PAUSA_MS = 4000, VELOCIDAD = 18;   // px por segundo
+  const estadoScroll = new Map();
+  let ultimoCuadro = performance.now();
+  function desplazar(ahora) {
+    const dt = Math.min(100, ahora - ultimoCuadro) / 1000;
+    ultimoCuadro = ahora;
+    for (const n of NIVELES) {
+      const ul = document.getElementById(n.l);
+      const max = ul.scrollHeight - ul.clientHeight;
+      let st = estadoScroll.get(ul);
+      if (!st || ul.scrollTop === 0 && st.pos > 1 && st.fase === 'bajando') st = { pos: 0, fase: 'arriba', hasta: ahora + PAUSA_MS };
+      if (max <= 2) { st.pos = 0; st.fase = 'arriba'; st.hasta = ahora + PAUSA_MS; }
+      else if (st.fase === 'arriba' && ahora >= st.hasta) st.fase = 'bajando';
+      else if (st.fase === 'bajando') {
+        st.pos = Math.min(max, st.pos + VELOCIDAD * dt);
+        if (st.pos >= max) { st.fase = 'abajo'; st.hasta = ahora + PAUSA_MS; }
+      } else if (st.fase === 'abajo' && ahora >= st.hasta) { st.pos = 0; st.fase = 'arriba'; st.hasta = ahora + PAUSA_MS; }
+      ul.scrollTop = st.pos;
+      estadoScroll.set(ul, st);
+    }
+    requestAnimationFrame(desplazar);
+  }
+
+  /* ================= IP ================= */
+  const gIP = crearGauge('gIP');
+  async function cargarIP() {
+    const hoy = semanaHoy();
+    try {
+      const snap = await dbIP.collection('ingresos').where('fecha', '>=', FS.Timestamp.fromDate(lunesDe(hoy))).get();
+      const personas = new Set();
+      snap.forEach(d => { const e = normalizarCodigo(d.data().empleadoId); if (e) personas.add(e); });
+      const n = personas.size;
+      const pct = META_USUARIOS_SEMANA ? n / META_USUARIOS_SEMANA * 100 : 0;
+      ponerGauge(gIP, n, Math.max(META_USUARIOS_SEMANA, n), fmt(n), 'personas · meta ' + fmt(META_USUARIOS_SEMANA), colorSemaforo(pct));
+      document.getElementById('pieIP').textContent = fmt(snap.size) + ' visitas · ' + Math.round(pct) + '% de la meta';
+      document.getElementById('notaIP').textContent = 'Semana ' + etiqueta(hoy);
+      alerta('aIP', 'ok');
+    } catch (error) {
+      alerta('aIP', 'error', error);
+    }
+  }
+
+  const gAsis = crearGauge('gAsis');
+  async function cargarAsistencia() {
+    const hoy = semanaHoy();
+    try {
+      const snap = await dbQ.collection('tableroCI').doc('resumen').get();
+      const a = snap.exists ? snap.data().asistencias : null;
+      if (!a) throw new Error('sin datos de asistencia en el resumen');
+      const porForo = a.semanas?.[hoy]?.foros || {};
+      const vigentes = Object.entries(a.foros || {}).filter(([, f]) => !f.eliminado).map(([id]) => id);
+      const con = vigentes.filter(id => (porForo[id] || 0) > 0).length;
+      const total = vigentes.length;
+      const pct = total ? Math.round(con / total * 100) : 0;
+      ponerGauge(gAsis, pct, 100, pct + '%', 'meta ' + META_ASISTENCIA_PCT + '%', colorSemaforo(pct / META_ASISTENCIA_PCT * 100));
+      document.getElementById('pieAsis').textContent = con + ' de ' + total + ' foros con asistencia';
+      alerta('aAsis', 'ok');
+    } catch (error) {
+      alerta('aAsis', 'error', error);
+    }
+  }
+
+  /* ================= CICLO ================= */
+  async function actualizarTodo() {
+    await Promise.allSettled([cargarPSR(), cargarQRQC(), cargarIP(), cargarAsistencia()]);
+    document.getElementById('actualizado').textContent = 'Actualizado ' + horaTexto(Date.now())
+      + ' · se actualiza cada ' + ACTUALIZAR_MIN + ' min';
+  }
+
+  reloj();
+  setInterval(reloj, 1000);
+  actualizarTodo();
+  setInterval(actualizarTodo, ACTUALIZAR_MIN * 60 * 1000);
+  addEventListener('online', actualizarTodo);   // al volver la red, actualiza de inmediato
+  requestAnimationFrame(desplazar);
+  // Recarga completa periódica (solo si hay red, para no quedar en pantalla de error).
+  setInterval(() => { if (navigator.onLine) location.reload(); }, RECARGAR_HORAS * 60 * 60 * 1000);
+})();
+</script>
+</body>
+</html>
