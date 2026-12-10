@@ -36,8 +36,8 @@
     position:absolute; top:0; left:0;
     width:1080px; height:1920px;
     transform-origin:top left;
-    padding:56px 48px 36px;
-    display:flex; flex-direction:column; gap:28px;
+    padding:40px 44px 28px;
+    display:flex; flex-direction:column; gap:20px;
     background:
       radial-gradient(ellipse 90% 40% at 50% 0%, rgba(95,168,211,0.10), transparent 70%),
       var(--void);
@@ -55,24 +55,24 @@
   /* --- Encabezado --- */
   .cabecera{ display:flex; align-items:center; justify-content:space-between; gap:24px; }
   .marca{ display:flex; align-items:center; gap:22px; }
-  .marca img{ width:96px; height:96px; border-radius:50%; object-fit:cover; background:#0D121B; }
+  .marca img{ width:76px; height:76px; border-radius:50%; object-fit:cover; background:#0D121B; }
   .eyebrow{ display:flex; align-items:center; gap:12px; font-size:18px; letter-spacing:6px; color:var(--sky); margin:0 0 8px; }
   .eyebrow::before{ content:""; width:10px; height:10px; border-radius:50%; background:var(--sky); box-shadow:0 0 12px 2px var(--sky); }
-  .marca h1{ margin:0; font-weight:300; font-size:46px; line-height:1.05; letter-spacing:-.5px; }
+  .marca h1{ margin:0; font-weight:300; font-size:40px; line-height:1.05; letter-spacing:-.5px; }
   .reloj{ text-align:right; }
-  .reloj .hora{ font-size:76px; font-weight:300; line-height:1; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
+  .reloj .hora{ font-size:64px; font-weight:300; line-height:1; letter-spacing:-1px; font-variant-numeric:tabular-nums; }
   .reloj .fecha{ font-size:20px; color:var(--dim); margin-top:6px; text-transform:capitalize; }
-  .reloj .semana{ display:inline-block; margin-top:10px; font-size:18px; letter-spacing:3px; color:var(--void);
+  .reloj .semana{ display:inline-block; margin-top:6px; font-size:18px; letter-spacing:3px; color:var(--void);
     background:var(--sky); border-radius:999px; padding:5px 16px; font-weight:600; }
 
   /* --- Paneles --- */
   .panel{
     background:var(--panel); border:1px solid var(--line); border-radius:24px;
-    padding:24px 28px 20px;
+    padding:18px 26px 16px;
   }
-  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:14px; }
+  .panel-head{ display:flex; align-items:baseline; justify-content:space-between; gap:16px; margin-bottom:8px; }
   .tag{ font-size:16px; letter-spacing:5px; color:var(--sky); text-transform:uppercase; margin:0 0 4px; }
-  .panel h2{ margin:0; font-weight:300; font-size:34px; }
+  .panel h2{ margin:0; font-weight:300; font-size:30px; }
   .panel-head .nota{ font-size:16px; color:var(--dim); text-align:right; }
 
   .fila{ display:grid; gap:16px; }
@@ -80,18 +80,18 @@
   .fila.dos{ grid-template-columns:repeat(2, 1fr); gap:24px; }
 
   .gauge-box{ text-align:center; min-width:0; }
-  .gauge-box h3{ margin:0 0 2px; font-weight:500; font-size:22px; letter-spacing:1px; }
-  .gauge{ position:relative; height:170px; flex-shrink:0; }
+  .gauge-box h3{ margin:0; font-weight:500; font-size:20px; letter-spacing:1px; }
+  .gauge{ position:relative; height:140px; flex-shrink:0; }
   .fila.dos .gauge{ height:230px; }
   .gauge-box .pie{ margin:6px 0 0; font-size:17px; color:var(--dim); }
   .gauge-box.destacado h3{ color:var(--sky); }
 
   /* Listas de foros con desplazamiento automático */
   .foros{
-    list-style:none; margin:12px 0 0; padding:10px 0 0; border-top:1px solid var(--line);
+    list-style:none; margin:8px 0 0; padding:8px 0 0; border-top:1px solid var(--line);
     text-align:left; height:420px; overflow:hidden;
   }
-  .foros li{ display:flex; align-items:center; gap:8px; font-size:16px; padding:5px 0; min-width:0; }
+  .foros li{ display:flex; align-items:center; gap:8px; font-size:15px; padding:4px 0; min-width:0; }
   .foros li .nom{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
   .foros li .niv{ font-size:13px; letter-spacing:1px; color:var(--dim); flex-shrink:0; }
   .foros li i{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
@@ -106,27 +106,32 @@
   .panel.qrqc .foros{ flex:1; height:auto; min-height:0; }
 
   /* --- Panel inferior: IP + Rituales --- */
-  .fila.inferior{ grid-template-columns: 270px 1fr; gap:24px; align-items:stretch; }
+  .fila.inferior{ grid-template-columns: 250px 1fr; gap:24px; align-items:stretch; }
   .col-ip{ border-right:1px solid var(--line); padding-right:24px; display:flex; flex-direction:column; justify-content:center; }
   .col-ip .tag{ text-align:left; }
-  .sub-h2{ margin:0; font-weight:300; font-size:28px; text-align:left; }
+  .sub-h2{ margin:0; font-weight:300; font-size:26px; text-align:left; }
   .col-ip .sub-h2{ margin-bottom:10px; }
-  .gauge.grande{ height:200px; }
+  .gauge.grande{ height:175px; }
   .col-rit .panel-head{ margin-bottom:8px; }
   .rit-actual{ text-align:right; line-height:1; }
-  .rit-actual strong{ display:block; font-size:54px; font-weight:500; }
+  .rit-actual strong{ display:block; font-size:46px; font-weight:500; }
   .rit-actual span{ font-size:16px; color:var(--dim); }
-  .barras{ position:relative; height:190px; }
-  .barra-pct{ height:10px; border-radius:999px; background:rgba(234,240,245,0.09); overflow:hidden; margin:10px 0 14px; }
+  .barras{ position:relative; height:150px; }
+  .barra-pct{ height:8px; border-radius:999px; background:rgba(234,240,245,0.09); overflow:hidden; margin:8px 0 10px; }
   .barra-pct > div{ height:100%; width:0; border-radius:999px; background:var(--sky); transition:width .6s ease; }
-  .areas{ display:grid; grid-template-columns:repeat(3, 1fr); gap:5px 14px; }
-  .area{ display:flex; align-items:center; gap:8px; font-size:14px; color:var(--dim); min-width:0; }
-  .area span{ line-height:1.2; }
-  .area{ align-items:flex-start; }
-  .area i{ margin-top:4px; }
+  .areas{ display:grid; grid-template-columns:repeat(3, 1fr); gap:3px 12px; }
+  .area{ display:flex; align-items:center; gap:7px; font-size:13px; color:var(--dim); min-width:0; }
+  .area span{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .area i{ width:9px; height:9px; border-radius:50%; flex-shrink:0; background:#D0574B; }
   .area.ok{ color:var(--text); }
   .area.ok i{ background:#4FB286; box-shadow:0 0 6px rgba(79,178,134,.7); }
+
+  /* --- Panel 5S --- */
+  .fila.cinco-s{ grid-template-columns: 250px 1fr; gap:24px; align-items:stretch; }
+  .col-5s{ border-right:1px solid var(--line); padding-right:24px; display:flex; flex-direction:column; justify-content:center; }
+  .col-5s .sub-h2{ margin-bottom:6px; }
+  .col-5s-barras .panel-head{ margin-bottom:4px; }
+  .barras-5s{ position:relative; height:225px; }
 
   /* --- Pie de página --- */
   .pie-pagina{ display:flex; justify-content:space-between; align-items:center; font-size:16px; color:var(--dim); }
@@ -146,7 +151,7 @@
       <img src="logoCI.png" alt="" onerror="this.style.display='none'">
       <div>
         <p class="eyebrow">MEJORA CONTINUA</p>
-        <h1>Indicadores<br>de la planta</h1>
+        <h1>Indicadores de la planta</h1>
       </div>
     </div>
     <div class="reloj">
@@ -167,6 +172,25 @@
       <div class="gauge-box"><h3>Gantt</h3><div class="gauge"><canvas id="gPsrGantt"></canvas></div></div>
       <div class="gauge-box"><h3>PDCA</h3><div class="gauge"><canvas id="gPsrPdca"></canvas></div></div>
       <div class="gauge-box destacado"><h3>General</h3><div class="gauge"><canvas id="gPsrGeneral"></canvas></div></div>
+    </div>
+  </section>
+
+  <!-- 5S -->
+  <section class="panel">
+    <div class="fila cinco-s">
+      <div class="gauge-box destacado col-5s">
+        <p class="tag">02 · 5S</p>
+        <h2 class="sub-h2">Promedio general</h2>
+        <div class="gauge grande"><canvas id="g5S"></canvas></div>
+        <p class="pie" id="pie5S"></p>
+      </div>
+      <div class="col-5s-barras">
+        <div class="panel-head">
+          <div><h2 class="sub-h2">Última auditoría por área</h2></div>
+          <div class="nota" id="nota5S"></div>
+        </div>
+        <div class="barras-5s"><canvas id="gBarras5S"></canvas></div>
+      </div>
     </div>
   </section>
 
@@ -193,7 +217,7 @@
     <div class="fila inferior">
       <div class="gauge-box destacado col-ip">
         <p class="tag">04 · IP</p>
-        <h2 class="sub-h2">Visitas al catálogo</h2>
+        <h2 class="sub-h2">Visitas catálogo</h2>
         <div class="gauge grande"><canvas id="gIP"></canvas></div>
         <p class="pie" id="pieIP"></p>
         <p class="pie" id="notaIP"></p>
@@ -217,6 +241,7 @@
     <div id="actualizado">Cargando datos…</div>
     <div class="alertas">
       <span class="alerta espera" id="aPSR"><i></i>PSR</span>
+      <span class="alerta espera" id="a5S"><i></i>5S</span>
       <span class="alerta espera" id="aQRQC"><i></i>QRQC</span>
       <span class="alerta espera" id="aIP"><i></i>IP</span>
       <span class="alerta espera" id="aRit"><i></i>Rituales</span>
@@ -252,6 +277,10 @@
 
   // IP
   const META_USUARIOS_SEMANA = 40;
+  // 5S (Auditoría 5S): promedio de las últimas AUDITORIAS_5S auditorías, como el tablero de esa página.
+  const AUDITORIAS_5S = 500;
+  const CACHE_5S_MIN = 60;          // se guarda 1 h en el equipo para no gastar cuota
+
   // Rituales (mismas áreas que la página de Rituales y el nivel 2)
   const ASIS_INICIO = '2026-W32';
   const SEMANAS_RITUALES = 10;      // semanas que se muestran en la gráfica
@@ -287,6 +316,7 @@
   const dbQ = conectar({ apiKey: "AIzaSyAxgVTBhEcgv38cFX4vLJfDKiMaZXYNKIA", authDomain: "qrqc-maturity.firebaseapp.com", projectId: "qrqc-maturity" }, 'qrqc');
   const dbIP = conectar({ apiKey: "AIzaSyCfS-TI8g2KEUWQmCafvf-Ig4KtZa2o_W8", authDomain: "catalogo-ee5b7.firebaseapp.com", projectId: "catalogo-ee5b7" }, 'ip');
   const dbPSR = conectar({ apiKey: "AIzaSyAoVH8wQ2ofolAaJYdFnu1COcwI-xvaNnM", authDomain: "panel-proyectos-f119f.firebaseapp.com", projectId: "panel-proyectos-f119f" }, 'psr');
+  const db5S = conectar({ apiKey: "AIzaSyCSeiy-x5Cn0GsYjCDeStNpUZCYg0-kcXs", authDomain: "ss-auditoria.firebaseapp.com", projectId: "ss-auditoria" }, 'cinco-s');
   const FS = firebase.firestore;
 
   /* ================= SEMANAS ISO ================= */
@@ -407,6 +437,84 @@
       alerta('aPSR', 'ok');
     } catch (error) {
       alerta('aPSR', 'error', error);   // conserva los últimos valores en pantalla
+    }
+  }
+
+  /* ================= 5S ================= */
+  // Mismos colores que la página de Auditoría 5S: verde ≥75, amarillo ≥50, rojo abajo.
+  const color5S = v => v >= 75 ? '#4FB286' : v >= 50 ? '#E0B43C' : '#D0574B';
+  const g5S = crearGauge('g5S');
+  const etiquetas5S = {
+    id: 'etiquetas5S',
+    afterDatasetsDraw(chart) {
+      const { ctx } = chart, meta = chart.getDatasetMeta(0);
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.font = "500 13px 'Space Grotesk', sans-serif"; ctx.fillStyle = '#EAF0F5';
+      meta.data.forEach((bar, i) => ctx.fillText(chart.data.datasets[0].data[i] + '%', bar.x, bar.y - 3));
+      ctx.restore();
+    }
+  };
+  const gBarras5S = new Chart(document.getElementById('gBarras5S'), {
+    type: 'bar',
+    data: { labels: [], datasets: [{ data: [], borderRadius: 4, maxBarThickness: 34, backgroundColor: c => color5S(c.raw || 0) }] },
+    plugins: [etiquetas5S],
+    options: {
+      responsive: true, maintainAspectRatio: false, events: [],
+      layout: { padding: { top: 20 } },
+      plugins: { legend: { display: false }, tooltip: { enabled: false } },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: 'rgba(234,240,245,0.65)', font: { size: 11 }, maxRotation: 60, minRotation: 50, autoSkip: false,
+             callback(v) { const t = this.getLabelForValue(v); return t.length > 18 ? t.slice(0, 17) + '…' : t; } } },
+        y: { min: 0, max: 100, ticks: { stepSize: 50, color: 'rgba(234,240,245,0.45)', font: { size: 12 }, callback: v => v + '%' },
+             grid: { color: 'rgba(234,240,245,0.07)' }, border: { display: false } }
+      }
+    }
+  });
+
+  const CACHE_5S = 'totem-5s-v1';
+  async function leer5S() {
+    let cache = null;
+    try { cache = JSON.parse(localStorage.getItem(CACHE_5S) || 'null'); } catch (_) {}
+    if (cache?.lista && Date.now() - cache.t < CACHE_5S_MIN * 60 * 1000) return { ...cache, viejo: false };
+    try {
+      const snap = await db5S.collection('auditorias5s').orderBy('fecha', 'desc').limit(AUDITORIAS_5S).get();
+      // Solo se guardan los campos necesarios (las auditorías traen fotos y respuestas).
+      const lista = snap.docs.map(d => {
+        const a = d.data();
+        const f = a.fecha && typeof a.fecha.toDate === 'function' ? a.fecha.toDate() : new Date(a.fechaStr || a.fecha);
+        return { area: String(a.area || '—'), score: Number(a.scoreGeneral) || 0, t: isNaN(f) ? 0 : +f };
+      });
+      const nuevo = { t: Date.now(), lista };
+      try { localStorage.setItem(CACHE_5S, JSON.stringify(nuevo)); } catch (_) {}
+      return { ...nuevo, viejo: false };
+    } catch (error) {
+      if (cache?.lista) return { ...cache, viejo: true };
+      throw error;
+    }
+  }
+
+  async function cargar5S() {
+    try {
+      const { lista, viejo } = await leer5S();
+      if (!lista.length) throw new Error('no hay auditorías 5S registradas');
+      // Promedio general: todas las auditorías leídas (igual que el tablero de 5S sin filtros).
+      const prom = Math.round(lista.reduce((n, a) => n + a.score, 0) / lista.length);
+      ponerGauge(g5S, prom, 100, prom + '%', 'promedio', color5S(prom));
+      document.getElementById('pie5S').textContent = lista.length + ' auditorías';
+      // Barras: la auditoría más reciente de cada área, de mayor a menor.
+      const ultima = {};
+      for (const a of lista) if (!ultima[a.area] || a.t > ultima[a.area].t) ultima[a.area] = a;
+      const areas = Object.values(ultima).sort((x, y) => y.score - x.score);
+      gBarras5S.data.labels = areas.map(a => a.area);
+      gBarras5S.data.datasets[0].data = areas.map(a => Math.round(a.score));
+      gBarras5S.update();
+      const masReciente = Math.max(...lista.map(a => a.t));
+      document.getElementById('nota5S').textContent = areas.length + ' áreas · última auditoría '
+        + (masReciente ? new Date(masReciente).toLocaleDateString('es-MX', { day: 'numeric', month: 'short' }) : '—');
+      alerta('a5S', viejo ? 'espera' : 'ok');
+    } catch (error) {
+      alerta('a5S', 'error', error);
     }
   }
 
@@ -643,8 +751,8 @@
 
   /* ================= CICLO ================= */
   async function actualizarTodo() {
-    await Promise.allSettled([cargarPSR(), cargarQRQC(), cargarIP(), cargarRituales()]);
-    const nombres = { aPSR: 'PSR', aQRQC: 'QRQC', aIP: 'IP', aRit: 'Rituales' };
+    await Promise.allSettled([cargarPSR(), cargar5S(), cargarQRQC(), cargarIP(), cargarRituales()]);
+    const nombres = { aPSR: 'PSR', a5S: '5S', aQRQC: 'QRQC', aIP: 'IP', aRit: 'Rituales' };
     const lista = Object.entries(errores).map(([id, m]) => nombres[id] + ': ' + m);
     const pie = document.getElementById('actualizado');
     pie.textContent = lista.length ? 'Error · ' + lista.join(' · ')
@@ -662,7 +770,5 @@
   setInterval(() => { if (navigator.onLine) location.reload(); }, RECARGAR_HORAS * 60 * 60 * 1000);
 })();
 </script>
-</body>
-</html>
 </body>
 </html>
